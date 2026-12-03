@@ -65,6 +65,7 @@
       "package.json"
     ],
     "win": {
+      "icon": "icons/icon.ico",
       "target": [
         {
           "target": "nsis",
@@ -78,7 +79,9 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "installerIcon": "icons/icon.ico",
+      "uninstallerIcon": "icons/icon.ico"
     }
   }
 }
