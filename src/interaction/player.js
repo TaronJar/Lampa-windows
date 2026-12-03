@@ -725,13 +725,10 @@ function start(data, need, inner){
                     })) : null
                 })
             } else {
-                const file = require('fs')
-                if (file.existsSync(path)) {
-                    const spawn = require('child_process').spawn
-                    spawn(path, [encodeURI(url)])
-                } else {
+                window.lampaDesktop.launchExternalApp(path, [encodeURI(url)]).catch(error => {
+                    console.error('Player', 'Не удалось запустить внешний плеер:', error)
                     Noty.show(Lang.translate('player_not_found') + ': ' + path)
-                }
+                })
             }
             listener.send('external', data)
         })
