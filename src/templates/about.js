@@ -19,6 +19,11 @@ let html = `<div class="about">
                 <span class="version_app"></span>
             </div>
 
+            <div class="platform_windows hide">
+                <small>Windows-версия</small><br>
+                <span class="version_windows"></span>
+            </div>
+
             <div class="hide platform_android">
                 <small>#{about_version} Android APK</small><br>
                 <span class="version_android"></span>
