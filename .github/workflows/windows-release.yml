@@ -27,6 +27,15 @@ jobs:
         with:
           node-version: 26
 
+      - name: Verify release tag matches package version
+        shell: pwsh
+        run: |
+          $tagVersion = "${{ github.ref_name }}".TrimStart('v')
+          $packageVersion = node -p "require('./package.json').version"
+          if ($tagVersion -ne $packageVersion) {
+            throw "Release tag v$tagVersion does not match package.json version $packageVersion"
+          }
+
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
