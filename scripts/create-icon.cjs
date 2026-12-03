@@ -5,6 +5,7 @@ const pngToIco = require('png-to-ico');
 
 const source = path.join(__dirname, '..', 'icons', 'android-chrome-384x384.png');
 const destination = path.join(__dirname, '..', 'icons', 'icon.ico');
+// Include standard Windows shell sizes plus the required 256px high-resolution image.
 const sizes = [16, 24, 32, 48, 64, 128, 256];
 
 async function main() {
