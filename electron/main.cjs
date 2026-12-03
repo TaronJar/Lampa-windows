@@ -139,7 +139,7 @@ function createWindow() {
     height: 900,
     minWidth: 960,
     minHeight: 640,
-    show: false,
+    show: true,
     autoHideMenuBar: true,
     titleBarStyle: 'hidden',
     titleBarOverlay: {
