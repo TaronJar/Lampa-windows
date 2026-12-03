@@ -138,6 +138,28 @@ if(typeof window.lampa_settings == 'undefined'){
     window.lampa_settings = {}
 }
 
+// Apply desktop defaults once, before Lampa initializes its settings storage.
+if(window.lampaDesktop && window.lampaDesktop.isDesktop){
+    const defaults_key = 'lampa_desktop_defaults_v1'
+
+    if(!window.localStorage.getItem(defaults_key)){
+        const defaults = {
+            parser_use: 'true',
+            parser_torrent_type: 'jackett',
+            jackett_url: 'https://jac.red',
+            torrserver_url: 'http://127.0.0.1:8090'
+        }
+
+        Object.keys(defaults).forEach(name=>{
+            if(window.localStorage.getItem(name) === null){
+                window.localStorage.setItem(name, defaults[name])
+            }
+        })
+
+        window.localStorage.setItem(defaults_key, 'true')
+    }
+}
+
 let torrents_use = true
 let agent        = navigator.userAgent.toLowerCase()
 let conditions   = [
