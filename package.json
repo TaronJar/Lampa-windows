@@ -20,7 +20,7 @@
     "pre-dist:win": "npm install --no-audit --no-fund && node -e \"console.log('electron-updater:', require.resolve('electron-updater'))\"",
     "pre-dist:win:publish": "npm install --no-audit --no-fund && node -e \"console.log('electron-updater:', require.resolve('electron-updater'))\""
   },
-  "author": "unk",
+  "author": "Yumata, TaronJar",
   "license": "ISC",
   "devDependencies": {
     "@rollup/plugin-node-resolve": "^13.0.5",
