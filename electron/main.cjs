@@ -28,6 +28,7 @@ function showUpdateReadyWindow(version) {
   return new Promise((resolve) => {
     if (updateWindow && !updateWindow.isDestroyed()) {
       updateWindow.focus();
+      resolve('later');
       return;
     }
 
