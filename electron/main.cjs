@@ -47,7 +47,7 @@ function setUpdateProgress(status, percent = 0, detail = '') {
       if (!panel) {
         panel = document.createElement('div');
         panel.id = 'lampa-update-progress';
-        panel.innerHTML = '<div class="lup-head"><span class="lup-mark">L</span><div class="lup-titles"><div class="lup-title">Обновление Lampa</div><div class="lup-status"></div></div><div class="lup-percent">0%</div></div><div class="lup-track"><div class="lup-fill"></div></div><div class="lup-detail"></div>';
+        panel.innerHTML = '<div class="lup-head"><span class="lup-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 3h4m-2-20a7 7 0 0 0-4 12.75c.8.57 1.25 1.34 1.4 2.25h5.2c.15-.91.6-1.68 1.4-2.25A7 7 0 0 0 12 1Z"/><path d="M12 1v-1M4.93 3.93 3.5 2.5m15.57 1.43 1.43-1.43M5 11H3m18 0h-2"/></svg></span><div class="lup-titles"><div class="lup-title">Обновление Lampa</div><div class="lup-status"></div></div><div class="lup-percent">0%</div></div><div class="lup-track"><div class="lup-fill"></div></div><div class="lup-detail"></div>';
         const style = document.createElement('style');
         style.id = 'lampa-update-progress-style';
         style.textContent = \`
@@ -61,9 +61,9 @@ function setUpdateProgress(status, percent = 0, detail = '') {
           #lampa-update-progress .lup-head { display:flex; align-items:center; gap:10px; }
           #lampa-update-progress .lup-mark {
             width:30px; height:30px; flex:0 0 30px; display:grid; place-items:center;
-            border-radius:9px; color:#fff; font-size:16px; font-weight:600;
-            background:rgba(255,255,255,.1);
+            border-radius:9px; color:#fff; background:rgba(255,255,255,.1);
           }
+          #lampa-update-progress .lup-mark svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
           #lampa-update-progress .lup-titles { min-width:0; flex:1; }
           #lampa-update-progress .lup-title { font-size:13px; font-weight:600; }
           #lampa-update-progress .lup-status { margin-top:2px; color:rgba(255,255,255,.62); font-size:12px; }
@@ -170,10 +170,11 @@ function showUpdateReadyWindow(version) {
   .top { display: flex; align-items: center; gap: 13px; margin-bottom: 22px; }
   .logo {
     width: 42px; height: 42px; border-radius: 13px;
-    display: grid; place-items: center; font-size: 23px; font-weight: 700;
+    display: grid; place-items: center;
     color: #fff; background: rgba(255,255,255,.1);
     box-shadow: none;
   }
+  .logo svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   .brand { font-size: 18px; font-weight: 400; letter-spacing: 0; }
   .eyebrow { margin-top: 4px; color: rgba(255,255,255,.55); font-size: 12px; letter-spacing: 0; text-transform: none; }
   h1 { margin: 0 0 12px; font-size: 25px; font-weight: 300; letter-spacing: 0; }
@@ -198,7 +199,7 @@ function showUpdateReadyWindow(version) {
 <body>
   <main class="window">
     <div class="top">
-      <div class="logo">L</div>
+      <div class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 3h4m-2-20a7 7 0 0 0-4 12.75c.8.57 1.25 1.34 1.4 2.25h5.2c.15-.91.6-1.68 1.4-2.25A7 7 0 0 0 12 1Z"/><path d="M12 1v-1M4.93 3.93 3.5 2.5m15.57 1.43 1.43-1.43M5 11H3m18 0h-2"/></svg></div>
       <div><div class="brand">Lampa</div><div class="eyebrow">Обновление приложения</div></div>
     </div>
     <h1>Новая версия готова</h1>
