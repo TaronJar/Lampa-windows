@@ -31,9 +31,9 @@ function createWindow() {
 
   win.once('ready-to-show', () => win.show());
 
-  // Keep the Lampa page below the native Windows title-bar controls.
+  // Move Lampa's fixed header, including its clock and date, below the native title bar.
   win.webContents.on('dom-ready', () => {
-    win.webContents.insertCSS('html { padding-top: 36px !important; box-sizing: border-box; }');
+    win.webContents.insertCSS('.head { top: 36px !important; }');
   });
 
   win.webContents.setWindowOpenHandler(({ url }) => {
