@@ -81,7 +81,7 @@ jobs:
           $release = gh release view "$env:RELEASE_TAG" --repo "$env:GITHUB_REPOSITORY" --json assets | ConvertFrom-Json
           $names = @($release.assets | ForEach-Object { $_.name })
           $packageVersion = node -p "require('./package.json').version"
-          $required = @("Lampa Setup $packageVersion.exe", "latest.yml")
+          $required = @("Lampa-Setup-$packageVersion.exe", "latest.yml")
           foreach ($name in $required) {
             if ($names -notcontains $name) {
               throw "Release is missing required asset: $name. Uploaded assets: $($names -join ', ')"
