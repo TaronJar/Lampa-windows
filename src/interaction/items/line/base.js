@@ -88,7 +88,13 @@ class Base extends Emit{
             requestAnimationFrame(()=>this.updateScrollArrows())
         })
 
-        this.scrollMutationObserver.observe(this.scroll.body(true), {childList: true})
+        this.scrollMutationObserver.observe(this.scroll.body(true), {childList: true, subtree: true})
+
+        if(typeof ResizeObserver !== 'undefined'){
+            this.scrollResizeObserver = new ResizeObserver(()=>this.updateScrollArrows())
+            this.scrollResizeObserver.observe(this.scroll.body(true))
+            this.scrollResizeObserver.observe(this.scroll.body(true).parentElement)
+        }
         this.scroll.render(true).addEventListener('mouseenter', ()=>this.updateScrollArrows())
         this.scroll.render(true).addEventListener('mouseleave', ()=>this.updateScrollArrows())
         this.scroll.render(true).addEventListener('scroll', ()=>this.updateScrollArrows())
@@ -156,6 +162,7 @@ class Base extends Emit{
 
     destroy(){
         if(this.scrollMutationObserver) this.scrollMutationObserver.disconnect()
+        if(this.scrollResizeObserver) this.scrollResizeObserver.disconnect()
 
         this.scroll.destroy()
 
