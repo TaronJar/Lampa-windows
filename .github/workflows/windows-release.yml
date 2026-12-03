@@ -4,12 +4,19 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag to build (must match package.json version)"
+        required: true
+        default: "v0.0.3"
+        type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: windows-release-${{ github.ref }}
+  group: windows-release-${{ github.event.inputs.release_tag || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -30,10 +37,29 @@ jobs:
       - name: Verify release tag matches package version
         shell: pwsh
         run: |
-          $tagVersion = "${{ github.ref_name }}".TrimStart('v')
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $releaseTag = "${{ inputs.release_tag }}"
+          } else {
+            $releaseTag = "${{ github.ref_name }}"
+          }
+          $tagVersion = $releaseTag.TrimStart('v')
           $packageVersion = node -p "require('./package.json').version"
           if ($tagVersion -ne $packageVersion) {
-            throw "Release tag v$tagVersion does not match package.json version $packageVersion"
+            throw "Release tag $releaseTag does not match package.json version $packageVersion"
+          }
+          "RELEASE_TAG=$releaseTag" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Create release before uploading build artifacts
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "$env:RELEASE_TAG" --repo "$env:GITHUB_REPOSITORY" *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create "$env:RELEASE_TAG" --repo "$env:GITHUB_REPOSITORY" --title "Lampa $env:RELEASE_TAG" --notes "Windows x64 installer for Lampa."
+            if ($LASTEXITCODE -ne 0) {
+              throw "Could not create GitHub release $env:RELEASE_TAG"
+            }
           }
 
       - name: Install dependencies
@@ -43,3 +69,21 @@ jobs:
         run: npm run dist:win:publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify release assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $release = gh release view "$env:RELEASE_TAG" --repo "$env:GITHUB_REPOSITORY" --json assets | ConvertFrom-Json
+          $names = @($release.assets | ForEach-Object { $_.name })
+          $required = @("Lampa-Setup-$((node -p "require('./package.json').version")).exe", "latest.yml")
+          foreach ($name in $required) {
+            if ($names -notcontains $name) {
+              throw "Release is missing required asset: $name. Uploaded assets: $($names -join ', ')"
+            }
+          }
+          if (-not ($names | Where-Object { $_ -like "*.exe.blockmap" })) {
+            throw "Release is missing the NSIS blockmap. Uploaded assets: $($names -join ', ')"
+          }
+          Write-Host "Verified release assets: $($names -join ', ')"
