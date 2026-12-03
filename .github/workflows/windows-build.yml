@@ -11,6 +11,7 @@ on:
       - "index/github/**"
       - "electron/**"
       - "icons/**"
+      - "scripts/**"
       - "gulpfile.js"
       - "package.json"
       - ".github/workflows/windows-build.yml"
