@@ -325,6 +325,11 @@ function ready(){
 
             about.find('.version_app').text(Platform.version('app'))
 
+            if(window.lampaDesktop && window.lampaDesktop.version){
+                about.find('.version_windows').text(window.lampaDesktop.version)
+                about.find('.platform_windows').removeClass('hide')
+            }
+
             Modal.open({
                 about: true,
                 title: Lang.translate('title_about'),
