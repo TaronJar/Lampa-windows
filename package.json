@@ -72,7 +72,7 @@
         "from": "vendor/torrserver",
         "to": "torrserver",
         "filter": [
-          "TorrServer-windows-amd64.exe",
+          "TorrServer-gst-windows-amd64.exe",
           "LICENSE.txt",
           "NOTICE.txt"
         ]
