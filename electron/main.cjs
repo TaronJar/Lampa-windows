@@ -4,7 +4,11 @@ const path = require('node:path');
 
 // Keep the Windows edition's profile separate from the original Lampa installation.
 // Set this before app readiness so Chromium storage and all app data use the new folder.
-app.setPath('userData', path.join(app.getPath('appData'), 'Lampa-Windows'));
+const isPortableBuild = Boolean(process.env.PORTABLE_EXECUTABLE_DIR);
+const userDataDirectory = isPortableBuild
+  ? path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'Lampa-Portable-Data')
+  : path.join(app.getPath('appData'), 'Lampa-Windows');
+app.setPath('userData', userDataDirectory);
 const fs = require('node:fs');
 const fspRename = (source, destination) => fs.promises.rename(source, destination);
 const net = require('node:net');
@@ -217,7 +221,7 @@ function showUpdateReadyWindow(version) {
 
 function configureAutoUpdates() {
   // Development builds and non-Windows platforms must never query production releases.
-  if (!app.isPackaged || process.platform !== 'win32') return;
+  if (!app.isPackaged || process.platform !== 'win32' || isPortableBuild) return;
 
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
