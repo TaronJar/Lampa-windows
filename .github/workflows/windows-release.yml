@@ -12,6 +12,7 @@ on:
       - "plugins/**"
       - "index/github/**"
       - "electron/**"
+      - "build/**"
       - "icons/**"
       - "scripts/**"
       - "gulpfile.js"
