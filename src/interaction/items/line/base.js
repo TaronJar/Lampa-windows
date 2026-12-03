@@ -91,6 +91,7 @@ class Base extends Emit{
         this.scrollMutationObserver.observe(this.scroll.body(true), {childList: true})
         this.scroll.render(true).addEventListener('mouseenter', ()=>this.updateScrollArrows())
         this.scroll.render(true).addEventListener('mouseleave', ()=>this.updateScrollArrows())
+        this.scroll.render(true).addEventListener('scroll', ()=>this.updateScrollArrows())
 
         this.updateScrollArrows()
     }
@@ -104,7 +105,7 @@ class Base extends Emit{
 
         this.scrollArrows.left.disabled = !filled || atStart
         this.scrollArrows.right.disabled = !filled || atEnd
-        this.html.toggleClass('items-line--scrollable', filled)
+        this.html.classList.toggle('items-line--scrollable', filled)
     }
 
     wheel(step){
