@@ -65,6 +65,14 @@ npm run dist:win
 - [Релизы и установщики](https://github.com/TaronJar/lampa-windows/releases)
 - [TorrServer](https://github.com/YouROK/TorrServer)
 
+## Лицензия
+
+Код Lampa Windows основан на проекте [Lampa](https://github.com/yumata/lampa-source) и распространяется на условиях **GNU GPL версии 2 (GPL-2.0)**. Полный текст лицензии находится в файле [LICENSE](LICENSE).
+
+В состав проекта также входит информация о стороннем компоненте TorrServer GST. TorrServer является отдельным проектом и распространяется по **GNU GPL версии 3 (GPL-3.0)**. Его лицензионный текст и уведомление находятся в каталоге `vendor/torrserver` (`LICENSE.txt` и `NOTICE.txt`). Исходный проект: [YouROK/TorrServer](https://github.com/YouROK/TorrServer).
+
+Лицензии сторонних библиотек и компонентов могут отличаться. Сохраняйте соответствующие уведомления при использовании и распространении проекта.
+
 ## Примечание
 
 Lampa Windows — desktop-оболочка для Windows, основанная на проекте Lampa. Это не отдельная разработка оригинального приложения Lampa.
