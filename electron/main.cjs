@@ -12,6 +12,12 @@ function createWindow() {
     minHeight: 640,
     show: false,
     autoHideMenuBar: true,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: {
+      color: '#1d1f20',
+      symbolColor: '#ffffff',
+      height: 36
+    },
     backgroundColor: '#1d1f20',
     title: 'Lampa',
     webPreferences: {
@@ -24,6 +30,11 @@ function createWindow() {
   });
 
   win.once('ready-to-show', () => win.show());
+
+  // Keep the Lampa page below the native Windows title-bar controls.
+  win.webContents.on('dom-ready', () => {
+    win.webContents.insertCSS('html { padding-top: 36px !important; box-sizing: border-box; }');
+  });
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
