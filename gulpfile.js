@@ -55,7 +55,7 @@ function merge() {
         presets: ['@babel/preset-env']
     }), commonjs(), nodeResolve(), worker()]
 
-    rollup({
+    return rollup({
         // Point to the entry file
         input: srcFolder+"app.js",
 
@@ -90,8 +90,6 @@ function merge() {
       .pipe(replace(/return kIsNodeJS/g, "return false"))
       // Where to send the output file
       .pipe(dest(dstFolder));
-      
-    done();
 }
 
 function bubbleFile(name){
