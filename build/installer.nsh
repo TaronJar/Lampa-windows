@@ -1,5 +1,7 @@
 !include "nsDialogs.nsh"
 
+!ifdef BUILD_UNINSTALLER
+
 Var DeleteUserDataCheckbox
 Var DeleteUserData
 
@@ -35,6 +37,8 @@ FunctionEnd
 !macro customUnInstall
   ${If} $DeleteUserData == "1"
     SetShellVarContext current
-    RMDir /r "$APPDATA\Lampa"
+    RMDir /r "$APPDATA\\Lampa"
   ${EndIf}
 !macroend
+
+!endif
