@@ -116,7 +116,8 @@
       "createStartMenuShortcut": true,
       "installerIcon": "icons/icon.ico",
       "uninstallerIcon": "icons/icon.ico",
-      "include": "build/installer.nsh"
+      "include": "build/installer.nsh",
+      "uninstallDisplayName": "Lampa"
     },
     "portable": {
       "artifactName": "Lampa-Portable-${version}.${ext}"
