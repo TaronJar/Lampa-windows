@@ -22,6 +22,138 @@ const UPDATE_CHECK_INTERVAL = 6 * 60 * 60 * 1000;
 let torrServerProcess = null;
 let updateCheckTimer = null;
 let updateCheckRunning = false;
+let updateWindow = null;
+
+function showUpdateReadyWindow(version) {
+  return new Promise((resolve) => {
+    if (updateWindow && !updateWindow.isDestroyed()) {
+      updateWindow.focus();
+      return;
+    }
+
+    const parent = BrowserWindow.getAllWindows().find((window) => !window.isDestroyed());
+    let choice = 'later';
+    let settled = false;
+
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      choice = result;
+      resolve(choice);
+      if (updateWindow && !updateWindow.isDestroyed()) updateWindow.close();
+    };
+
+    const win = new BrowserWindow({
+      width: 460,
+      height: 310,
+      resizable: false,
+      minimizable: false,
+      maximizable: false,
+      fullscreenable: false,
+      show: false,
+      frame: false,
+      transparent: false,
+      backgroundColor: '#11151d',
+      autoHideMenuBar: true,
+      modal: Boolean(parent),
+      parent: parent || undefined,
+      center: true,
+      webPreferences: {
+        nodeIntegration: false,
+        contextIsolation: true,
+        sandbox: true
+      }
+    });
+
+    updateWindow = win;
+
+    win.webContents.on('will-navigate', (event, url) => {
+      if (!url.startsWith('lampa-update://')) return;
+      event.preventDefault();
+      const action = url.slice('lampa-update://'.length).split(/[/?#]/)[0];
+      finish(action === 'install' ? 'install' : 'later');
+    });
+
+    win.once('ready-to-show', () => {
+      if (!win.isDestroyed()) win.show();
+    });
+
+    win.on('closed', () => {
+      if (!settled) {
+        settled = true;
+        resolve(choice);
+      }
+      if (updateWindow === win) updateWindow = null;
+    });
+
+    const html = `<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';">
+<title>Обновление Lampa</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; }
+  body {
+    display: grid; place-items: center; overflow: hidden;
+    color: #f4f6fb; background: #11151d;
+    font-family: "Segoe UI", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .window { width: 100%; height: 100%; padding: 28px 30px 25px; position: relative; }
+  .top { display: flex; align-items: center; gap: 13px; margin-bottom: 22px; }
+  .logo {
+    width: 42px; height: 42px; border-radius: 13px;
+    display: grid; place-items: center; font-size: 23px; font-weight: 700;
+    color: #101820; background: linear-gradient(135deg, #8ce7d4, #4cb9c8);
+    box-shadow: 0 5px 22px #49c8bb30;
+  }
+  .brand { font-size: 17px; font-weight: 650; letter-spacing: .1px; }
+  .eyebrow { margin-top: 3px; color: #8994a7; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; }
+  h1 { margin: 0 0 9px; font-size: 21px; font-weight: 650; letter-spacing: -.35px; }
+  .description { margin: 0; color: #aab3c2; font-size: 13px; line-height: 1.55; }
+  .version {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 18px;
+    padding: 8px 11px; border: 1px solid #293746; border-radius: 8px;
+    color: #dce6ed; background: #18232c; font-size: 12px;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #65d6b5; box-shadow: 0 0 10px #65d6b580; }
+  .actions { position: absolute; left: 30px; right: 30px; bottom: 25px; display: flex; justify-content: flex-end; gap: 10px; }
+  a {
+    height: 38px; display: inline-flex; align-items: center; justify-content: center;
+    padding: 0 15px; border-radius: 8px; text-decoration: none;
+    font-size: 12px; font-weight: 600; transition: filter .15s, background .15s;
+  }
+  a:hover { filter: brightness(1.12); }
+  .later { color: #c5ccda; border: 1px solid #343d4b; background: #1b222d; }
+  .install { color: #10201e; background: linear-gradient(135deg, #8ce7d4, #58c7c4); box-shadow: 0 4px 16px #52c8b52b; }
+</style>
+</head>
+<body>
+  <main class="window">
+    <div class="top">
+      <div class="logo">L</div>
+      <div><div class="brand">Lampa</div><div class="eyebrow">Обновление приложения</div></div>
+    </div>
+    <h1>Новая версия готова</h1>
+    <p class="description">Обновление уже загружено и готово к установке. Перезапустите приложение сейчас или продолжайте пользоваться текущей версией. Установка также произойдёт при следующем закрытии Lampa.</p>
+    <div class="version"><span class="dot"></span> Версия ${version}</div>
+    <div class="actions">
+      <a class="later" href="lampa-update://later">Позже</a>
+      <a class="install" href="lampa-update://install">Перезапустить сейчас</a>
+    </div>
+  </main>
+</body>
+</html>`;
+
+    win.loadURL('data:text/html;charset=UTF-8,' + encodeURIComponent(html)).catch((error) => {
+      console.error('Unable to load update window:', error);
+      finish('later');
+    });
+  });
+}
 
 function configureAutoUpdates() {
   // Development builds and non-Windows platforms must never query production releases.
@@ -51,29 +183,15 @@ function configureAutoUpdates() {
   autoUpdater.on('update-downloaded', async (info) => {
     console.log('Lampa update downloaded:', info.version);
 
-    const parent = BrowserWindow.getAllWindows()[0];
-    const options = {
-      type: 'info',
-      title: 'Обновление Lampa готово',
-      message: `Версия ${info.version} загружена.`,
-      detail: 'Перезапустите Lampa, чтобы установить обновление. Можно сделать это сейчас или позже: при следующем закрытии приложения обновление установится автоматически.',
-      buttons: ['Перезапустить сейчас', 'Позже'],
-      defaultId: 0,
-      cancelId: 1,
-      noLink: true
-    };
-
     try {
-      const result = parent && !parent.isDestroyed()
-        ? await dialog.showMessageBox(parent, options)
-        : await dialog.showMessageBox(options);
+      const choice = await showUpdateReadyWindow(info.version);
 
-      if (result.response === 0) {
+      if (choice === 'install') {
         app.isQuitting = true;
         autoUpdater.quitAndInstall(false, true);
       }
     } catch (error) {
-      console.error('Unable to show update-ready dialog:', error);
+      console.error('Unable to show update-ready window:', error);
     }
   });
 
