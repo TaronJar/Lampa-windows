@@ -25,5 +25,5 @@ DECISIONS.md
 PROGRESS.md
 TASKS.md
 release/
-vendor/torrserver/TorrServer-windows-amd64.exe
-vendor/torrserver/TorrServer-windows-amd64.exe.download
+vendor/torrserver/TorrServer-gst-windows-amd64.exe
+vendor/torrserver/TorrServer-gst-windows-amd64.exe.download
