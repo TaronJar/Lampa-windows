@@ -1,6 +1,6 @@
 {
   "name": "lampa",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Lampa desktop application for Windows",
   "main": "electron/main.cjs",
   "repository": {
