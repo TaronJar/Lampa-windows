@@ -1,8 +1,11 @@
 !include "nsDialogs.nsh"
 
 !macro preInit
-  ExpandEnvStrings $0 "%LOCALAPPDATA%"
-  WriteRegStr HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation "$0\Programs\Lampa-Windows"
+  ReadRegStr $1 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
+  ${If} $1 == ""
+    ExpandEnvStrings $0 "%LOCALAPPDATA%"
+    WriteRegStr HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation "$0\Programs\Lampa-Windows"
+  ${EndIf}
 !macroend
 
 !ifdef BUILD_UNINSTALLER
