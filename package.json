@@ -8,8 +8,7 @@
     "debug": "gulp debug",
     "dev:desktop": "node scripts/dev-desktop.cjs",
     "build:desktop": "gulp desktop",
-    "dist:win": "npm run prepare:torrserver && npm run icon:win && npm run build:desktop && electron-builder --win nsis --publish never",
-    "prepare:torrserver": "node scripts/download-torrserver.cjs",
+    "dist:win": "npm run icon:win && npm run build:desktop && electron-builder --win nsis --publish never",
     "test": "vitest",
     "doc": "gulp doc",
     "icon:win": "node scripts/create-icon.cjs"
@@ -73,7 +72,6 @@
         "from": "vendor/torrserver",
         "to": "torrserver",
         "filter": [
-          "TorrServer-gst-windows-amd64.exe",
           "LICENSE.txt",
           "NOTICE.txt"
         ]
