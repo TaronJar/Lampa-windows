@@ -22,3 +22,20 @@ MSX версия тут: https://github.com/yumata/lampa
 
 ## Переход на версию 3.0
 В версии 3.0 произошли значительные изменения в структуре проекта и кодовой базе. Пожалуйста, ознакомьтесь с [руководством по миграции](UPGRADE.md), чтобы узнать, как обновить ваше приложение до новой версии.
+
+## Windows desktop (Electron)
+
+Install dependencies and start the desktop development workflow:
+
+```bash
+npm install
+npm run dev:desktop
+```
+
+Build a Windows x64 installer:
+
+```bash
+npm run dist:win
+```
+
+The installer is written to `release/`. See [Electron setup](electron/README.md) for details.
