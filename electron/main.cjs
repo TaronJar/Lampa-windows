@@ -31,13 +31,27 @@ function createWindow() {
 
   win.once('ready-to-show', () => win.show());
 
-  // Move Lampa's fixed header, including its clock and date, below the native title bar.
+  // Keep Lampa's fixed header below the native title bar and make the empty
+  // title-bar area draggable without covering the native window controls.
   win.webContents.on('dom-ready', () => {
-    win.webContents.insertCSS('.head { top: 36px !important; }');
+    win.webContents.insertCSS(`
+      .head { top: 36px !important; }
+
+      body::before {
+        content: '';
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 150px;
+        height: 36px;
+        z-index: 999999;
+        -webkit-app-region: drag;
+      }
+    `);
   });
 
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    if (/^https?:\\/\\//i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
 
@@ -48,7 +62,7 @@ function createWindow() {
 
     if (!allowed) {
       event.preventDefault();
-      if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+      if (/^https?:\\/\\//i.test(url)) shell.openExternal(url);
     }
   });
 
@@ -60,8 +74,8 @@ function createWindow() {
     dialog.showErrorBox(
       'Lampa не удалось запустить',
       isDev
-        ? 'Не найден локальный сервер разработки. Запустите npm run dev:desktop.\n\n' + error.message
-        : 'Не найдена локальная сборка Lampa. Пересоберите приложение командой npm run build:desktop.\n\n' + error.message
+        ? 'Не найден локальный сервер разработки. Запустите npm run dev:desktop.\\n\\n' + error.message
+        : 'Не найдена локальная сборка Lampa. Пересоберите приложение командой npm run build:desktop.\\n\\n' + error.message
     );
   });
 
