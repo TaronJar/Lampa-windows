@@ -1,27 +1,40 @@
-name: Windows release
+name: Windows build and release
 
 on:
   push:
+    branches:
+      - main
     tags:
       - "v*"
+    paths:
+      - "src/**"
+      - "public/**"
+      - "plugins/**"
+      - "index/github/**"
+      - "electron/**"
+      - "icons/**"
+      - "scripts/**"
+      - "gulpfile.js"
+      - "package.json"
+      - ".github/workflows/windows-release.yml"
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release tag to build (must match package.json version)"
-        required: true
-        default: "v0.0.5"
+        description: "Optional release tag. Leave empty to build an artifact only."
+        required: false
+        default: ""
         type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: windows-release-${{ github.event.inputs.release_tag || github.ref }}
+  group: windows-build-release-\${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Build and publish Windows x64 release
+  build:
+    name: Build Windows x64 installer
     runs-on: windows-latest
     timeout-minutes: 60
 
@@ -34,25 +47,35 @@ jobs:
         with:
           node-version: 26
 
-      - name: Verify release tag matches package version
+      - name: Determine build mode and verify release version
         shell: pwsh
         run: |
-          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
-            $releaseTag = "${{ inputs.release_tag }}"
+          $releaseTag = ""
+          if ("\${{ github.ref_type }}" -eq "tag") {
+            $releaseTag = "\${{ github.ref_name }}"
+          } elseif ("\${{ github.event_name }}" -eq "workflow_dispatch") {
+            $releaseTag = "\${{ inputs.release_tag }}".Trim()
+          }
+
+          if ($releaseTag) {
+            $tagVersion = $releaseTag.TrimStart('v')
+            $packageVersion = node -p "require('./package.json').version"
+            if ($tagVersion -ne $packageVersion) {
+              throw "Release tag $releaseTag does not match package.json version $packageVersion"
+            }
+            "RELEASE_TAG=$releaseTag" | Out-File -FilePath $env:GITHUB_ENV -Append
+            "PUBLISH_RELEASE=true" | Out-File -FilePath $env:GITHUB_ENV -Append
+            Write-Host "Release mode: $releaseTag"
           } else {
-            $releaseTag = "${{ github.ref_name }}"
+            "PUBLISH_RELEASE=false" | Out-File -FilePath $env:GITHUB_ENV -Append
+            Write-Host "Build-only mode: no GitHub Release will be published."
           }
-          $tagVersion = $releaseTag.TrimStart('v')
-          $packageVersion = node -p "require('./package.json').version"
-          if ($tagVersion -ne $packageVersion) {
-            throw "Release tag $releaseTag does not match package.json version $packageVersion"
-          }
-          "RELEASE_TAG=$releaseTag" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Create release before uploading build artifacts
+        if: env.PUBLISH_RELEASE == 'true'
         shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release view "$env:RELEASE_TAG" --repo "$env:GITHUB_REPOSITORY" *> $null
           if ($LASTEXITCODE -ne 0) {
@@ -68,15 +91,36 @@ jobs:
       - name: Verify auto-updater dependency is installed
         run: node -e "console.log('electron-updater:', require.resolve('electron-updater'))"
 
-      - name: Build and publish installer
-        run: npm run dist:win:publish
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Verify release assets
+      - name: Build Windows installer
         shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ($env:PUBLISH_RELEASE -eq "true") {
+            npm run dist:win:publish
+          } else {
+            npm run dist:win
+          }
+          if ($LASTEXITCODE -ne 0) {
+            throw "Windows installer build failed."
+          }
+
+      - name: Verify installer output
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem -Path release -Filter "*.exe" -File -ErrorAction SilentlyContinue
+          if (-not $installer) {
+            Write-Error "electron-builder did not produce a Windows .exe installer in release/"
+          }
+          $installer | ForEach-Object {
+            Write-Host "Installer: $($_.FullName) ($($_.Length) bytes)"
+          }
+
+      - name: Verify release assets
+        if: env.PUBLISH_RELEASE == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
         run: |
           $release = gh release view "$env:RELEASE_TAG" --repo "$env:GITHUB_REPOSITORY" --json assets | ConvertFrom-Json
           $names = @($release.assets | ForEach-Object { $_.name })
@@ -91,3 +135,14 @@ jobs:
             throw "Release is missing the NSIS blockmap. Uploaded assets: $($names -join ', ')"
           }
           Write-Host "Verified release assets: $($names -join ', ')"
+
+      - name: Upload Windows build artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: Lampa-Windows-x64
+          path: |
+            release/*.exe
+            release/*.blockmap
+            release/latest.yml
+          if-no-files-found: error
+          retention-days: 14
