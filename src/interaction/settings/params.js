@@ -829,7 +829,7 @@ select('cloud_token','','')
 select('account_email','','')
 select('account_password','','')
 select('device_name','','Lampa')
-select('player_nw_path','','C:/Program Files/VideoLAN/VLC/vlc.exe')
+select('player_nw_path','','C:/Program Files/DAUM/PotPlayer/PotPlayerMini64.exe')
 select('tmdb_proxy_api','','')
 select('tmdb_proxy_image','','')
 
