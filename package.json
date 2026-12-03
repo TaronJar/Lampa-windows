@@ -6,7 +6,7 @@
   "scripts": {
     "start": "gulp",
     "debug": "gulp debug",
-    "dev:desktop": "concurrently --kill-others-on-fail \"gulp\" \"wait-on http://localhost:3000 file:build/web/app.js && electron .\" \"npm:prepare:torrserver\"",
+    "dev:desktop": "node scripts/dev-desktop.cjs",
     "build:desktop": "gulp desktop",
     "dist:win": "npm run prepare:torrserver && npm run icon:win && npm run build:desktop && electron-builder --win nsis --publish never",
     "prepare:torrserver": "node scripts/download-torrserver.cjs",
