@@ -74,8 +74,8 @@ function createWindow() {
     dialog.showErrorBox(
       'Lampa не удалось запустить',
       isDev
-        ? 'Не найден локальный сервер разработки. Запустите npm run dev:desktop.\\n\\n' + error.message
-        : 'Не найдена локальная сборка Lampa. Пересоберите приложение командой npm run build:desktop.\\n\\n' + error.message
+        ? 'Не найден локальный сервер разработки. Запустите npm run dev:desktop.\n\n' + error.message
+        : 'Не найдена локальная сборка Lampa. Пересоберите приложение командой npm run build:desktop.\n\n' + error.message
     );
   });
 
