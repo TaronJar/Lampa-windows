@@ -1,5 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
+const appVersion = ipcRenderer.sendSync('lampa:get-app-version');
+
 let torrServerStatus = { text: 'Подготовка TorrServer...', pending: true };
 
 ipcRenderer.on('torrserver-status', (_event, status) => {
@@ -8,6 +10,7 @@ ipcRenderer.on('torrserver-status', (_event, status) => {
 
 contextBridge.exposeInMainWorld('lampaDesktop', Object.freeze({
   platform: 'windows',
+  version: appVersion,
   isDesktop: true,
   getTorrServerStatus: () => torrServerStatus,
   onTorrServerStatus: (callback) => {
