@@ -12,6 +12,10 @@
     }
 
     &__contacts{
+        a{
+            color: inherit;
+        }
+
         padding-top: 1em;
         display: flex;
         flex-wrap: wrap;
