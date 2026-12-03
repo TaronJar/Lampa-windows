@@ -773,6 +773,15 @@ function showApp(){
     setTimeout(()=>{
         if(window.show_app) return
 
+        // Keep the existing Lampa splash visible until the bundled TorrServer responds.
+        if(LoadingProgress.servicePending()){
+            setTimeout(()=>{
+                window.show_app = false
+                showApp()
+            },250)
+            return
+        }
+
         window.show_app = true
 
         LoadingProgress.destroy()

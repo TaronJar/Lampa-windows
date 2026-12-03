@@ -30,7 +30,14 @@ function isTcpPortListening(port) {
   });
 }
 
-async function startTorrServer() {
+function updateTorrServerStatus(win, text, pending = false) {
+  if (win && !win.isDestroyed()) {
+    win.webContents.send('torrserver-status', { text, pending });
+  }
+}
+
+async function startTorrServer(win) {
+  updateTorrServerStatus(win, 'Запуск TorrServer...', true);
   if (process.platform !== 'win32') return;
 
   const executable = app.isPackaged
@@ -39,12 +46,14 @@ async function startTorrServer() {
 
   if (!fs.existsSync(executable)) {
     console.error('TorrServer executable not found:', executable);
+    updateTorrServerStatus(win, 'TorrServer не найден', false);
     return;
   }
 
   // Do not start a second server or take ownership of a server started elsewhere.
   if (await isTcpPortListening(TORRSERVER_PORT)) {
     console.log('TorrServer port is already in use; leaving the existing process untouched.');
+    updateTorrServerStatus(win, 'TorrServer уже запущен', false);
     return;
   }
 
@@ -67,15 +76,30 @@ async function startTorrServer() {
 
     server.once('error', (error) => {
       console.error('Failed to start TorrServer:', error);
+      updateTorrServerStatus(win, 'Не удалось запустить TorrServer', false);
       if (torrServerProcess === server) torrServerProcess = null;
     });
 
     server.once('exit', (code, signal) => {
       console.log('TorrServer exited:', { code, signal });
       if (torrServerProcess === server) torrServerProcess = null;
+      if (!app.isQuitting) updateTorrServerStatus(win, 'TorrServer завершился', false);
     });
+
+    // Wait until the server actually accepts connections before marking it ready.
+    for (let attempt = 0; attempt < 60; attempt++) {
+      if (await isTcpPortListening(TORRSERVER_PORT)) {
+        updateTorrServerStatus(win, 'TorrServer запущен', false);
+        return;
+      }
+      if (server.pid === undefined || server.exitCode !== null || server.signalCode !== null) break;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+
+    updateTorrServerStatus(win, 'TorrServer не ответил за 15 секунд', false);
   } catch (error) {
     console.error('Failed to start TorrServer:', error);
+    updateTorrServerStatus(win, 'Ошибка запуска TorrServer', false);
     torrServerProcess = null;
   }
 }
@@ -182,12 +206,14 @@ function createWindow() {
   });
 
   if (isDev) win.webContents.openDevTools({ mode: 'detach' });
+
+  return win;
 }
 
 app.whenReady().then(async () => {
   app.setAppUserModelId('com.taron.lampa');
-  await startTorrServer();
-  createWindow();
+  const win = createWindow();
+  void startTorrServer(win);
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

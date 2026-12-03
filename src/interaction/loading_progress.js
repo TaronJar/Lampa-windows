@@ -2,6 +2,7 @@ import Lang from '../core/lang'
 
 let html
 let destroyed = false
+let service_pending = false
 
 /**
  * Отображает прогресс загрузки приложения
@@ -11,11 +12,17 @@ function init(){
     html = $(`<div style="position: fixed; left: 0; top: 50%; right: 0; z-index: 101; text-align: center; padding-top: 6em; padding-top: 13vh;">
         <div style="font-size: 1.5em; line-height: 1.6" class="lp-step"></div>
         <div style="font-size: 0.9em; opacity: 0.5" class="lp-status"></div>
+        <div style="font-size: 0.9em; opacity: 0.75; margin-top: 0.45em" class="lp-service-status"></div>
     </div>`)
 
     $('body').append(html)
 
     step(0)
+
+    if(window.lampaDesktop && window.lampaDesktop.isDesktop){
+        serviceStatus(window.lampaDesktop.getTorrServerStatus())
+        window.lampaDesktop.onTorrServerStatus(serviceStatus)
+    }
 }
 
 /**
@@ -43,6 +50,25 @@ function status(text){
 }
 
 /**
+ * Обновляет отдельный статус запуска TorrServer
+ * @param {{text: string, pending: boolean}} status
+ */
+function serviceStatus(status){
+    if(destroyed || !status) return
+
+    html.find('.lp-service-status').text(status.text || '')
+    service_pending = !!status.pending
+}
+
+/**
+ * Проверяет, ожидается ли запуск TorrServer
+ * @returns {boolean}
+ */
+function servicePending(){
+    return service_pending
+}
+
+/**
  * Удаляет прогресс загрузки
  * @returns {void}
  */
@@ -56,5 +82,6 @@ export default {
     init,
     step,
     status,
+    servicePending,
     destroy
 }
