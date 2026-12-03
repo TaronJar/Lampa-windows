@@ -82,7 +82,7 @@ class Base extends Emit{
             right: createArrow('right', 'Прокрутить вправо', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>')
         }
 
-        this.scroll.render(true).appendChild(arrows)
+        this.html.appendChild(arrows)
 
         this.scrollMutationObserver = new MutationObserver(()=>{
             requestAnimationFrame(()=>this.updateScrollArrows())
