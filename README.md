@@ -2,10 +2,6 @@
 
 **Lampa Windows** — настольная версия Lampa для Windows. Приложение запускается в отдельном окне и включает интеграцию с TorrServer GST и автоматические обновления.
 
-## Скачать и установить
-
-Скачайте актуальный установщик **Lampa-Setup-<версия>.exe** из раздела [GitHub Releases](https://github.com/TaronJar/lampa-windows/releases) и запустите его.
-
 ## Основные возможности
 
 - Lampa в отдельном окне Windows.
