@@ -44,7 +44,6 @@ process.once('SIGTERM', () => {
 
 async function main() {
     launch(process.execPath, [require.resolve('gulp/bin/gulp.js')], 'gulp')
-    launch(process.execPath, [path.join(root, 'scripts/download-torrserver.cjs')], 'TorrServer download')
 
     try {
         await waitOn({
