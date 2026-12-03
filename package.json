@@ -68,7 +68,7 @@
       "package.json"
     ],
     "win": {
-      "icon": "icons/favicon.ico",
+      "icon": "icons/icon.ico",
       "target": [
         {
           "target": "nsis",
@@ -83,8 +83,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "installerIcon": "icons/favicon.ico",
-      "uninstallerIcon": "icons/favicon.ico"
+      "installerIcon": "icons/icon.ico",
+      "uninstallerIcon": "icons/icon.ico"
     }
   }
 }
