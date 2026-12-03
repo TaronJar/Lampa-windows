@@ -29,7 +29,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: windows-build-release-\${{ github.ref }}
+  group: windows-build-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -51,10 +51,10 @@ jobs:
         shell: pwsh
         run: |
           $releaseTag = ""
-          if ("\${{ github.ref_type }}" -eq "tag") {
-            $releaseTag = "\${{ github.ref_name }}"
-          } elseif ("\${{ github.event_name }}" -eq "workflow_dispatch") {
-            $releaseTag = "\${{ inputs.release_tag }}".Trim()
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $releaseTag = "${{ github.ref_name }}"
+          } elseif ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $releaseTag = "${{ inputs.release_tag }}".Trim()
           }
 
           if ($releaseTag) {
@@ -75,7 +75,7 @@ jobs:
         if: env.PUBLISH_RELEASE == 'true'
         shell: pwsh
         env:
-          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release view "$env:RELEASE_TAG" --repo "$env:GITHUB_REPOSITORY" *> $null
           if ($LASTEXITCODE -ne 0) {
@@ -94,7 +94,7 @@ jobs:
       - name: Build Windows installer
         shell: pwsh
         env:
-          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if ($env:PUBLISH_RELEASE -eq "true") {
             npm run dist:win:publish
@@ -120,7 +120,7 @@ jobs:
         if: env.PUBLISH_RELEASE == 'true'
         shell: pwsh
         env:
-          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $release = gh release view "$env:RELEASE_TAG" --repo "$env:GITHUB_REPOSITORY" --json assets | ConvertFrom-Json
           $names = @($release.assets | ForEach-Object { $_.name })
