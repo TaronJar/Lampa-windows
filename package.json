@@ -33,7 +33,7 @@
     "sass": "^1.43.4",
     "vitest": "^0.32.4",
     "electron": "^45.6.0",
-    "electron-builder": "^26.0.12",
+    "electron-builder": "^26.18.0",
     "concurrently": "^9.2.1",
     "wait-on": "^8.0.3",
     "png-to-ico": "^2.1.8",
@@ -111,8 +111,7 @@
       "installerIcon": "icons/icon.ico",
       "uninstallerIcon": "icons/icon.ico",
       "include": "build/installer.nsh"
-    },
-    "allowMissingDependencies": false
+    }
   },
   "engines": {
     "node": ">=26 <27"
