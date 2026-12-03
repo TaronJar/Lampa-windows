@@ -24,6 +24,62 @@ let updateCheckTimer = null;
 let updateCheckRunning = false;
 let updateWindow = null;
 
+let updateProgressState = null;
+
+function setUpdateProgress(status, percent = 0, detail = '') {
+  updateProgressState = { status, percent: Math.max(0, Math.min(100, Math.round(percent))), detail };
+
+  const payload = JSON.stringify(updateProgressState);
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (win.isDestroyed() || win.webContents.isDestroyed()) continue;
+
+    win.webContents.executeJavaScript(`(() => {
+      const state = ${payload};
+      let panel = document.getElementById('lampa-update-progress');
+      if (!panel) {
+        panel = document.createElement('div');
+        panel.id = 'lampa-update-progress';
+        panel.innerHTML = '<div class="lup-head"><span class="lup-mark">L</span><div class="lup-titles"><div class="lup-title">Обновление Lampa</div><div class="lup-status"></div></div><div class="lup-percent">0%</div></div><div class="lup-track"><div class="lup-fill"></div></div><div class="lup-detail"></div>';
+        const style = document.createElement('style');
+        style.id = 'lampa-update-progress-style';
+        style.textContent = `
+          #lampa-update-progress {
+            position: fixed; z-index: 2147483646; top: 48px; right: 20px;
+            width: 310px; padding: 14px 15px 12px; border: 1px solid #34434b;
+            border-radius: 12px; color: #f2f6f8; background: rgba(17, 23, 30, .97);
+            box-shadow: 0 12px 34px rgba(0,0,0,.38); font: 12px/1.4 "Segoe UI", Arial, sans-serif;
+            pointer-events: none; backdrop-filter: blur(12px);
+          }
+          #lampa-update-progress .lup-head { display:flex; align-items:center; gap:10px; }
+          #lampa-update-progress .lup-mark {
+            width:30px; height:30px; flex:0 0 30px; display:grid; place-items:center;
+            border-radius:9px; color:#10201e; font-size:17px; font-weight:800;
+            background:linear-gradient(135deg,#8ce7d4,#58c7c4);
+          }
+          #lampa-update-progress .lup-titles { min-width:0; flex:1; }
+          #lampa-update-progress .lup-title { font-size:12px; font-weight:650; }
+          #lampa-update-progress .lup-status { margin-top:2px; color:#a7b4c0; font-size:11px; }
+          #lampa-update-progress .lup-percent { color:#83dfd0; font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; }
+          #lampa-update-progress .lup-track { height:5px; margin-top:12px; overflow:hidden; border-radius:8px; background:#29343d; }
+          #lampa-update-progress .lup-fill { width:0; height:100%; border-radius:8px; background:linear-gradient(90deg,#56bdb7,#91ead5); transition:width .2s ease; }
+          #lampa-update-progress .lup-detail { margin-top:7px; color:#8493a2; font-size:10px; }
+        `;
+        document.head.appendChild(style);
+        document.body.appendChild(panel);
+      }
+      if (state.status === 'hide') {
+        panel.remove();
+        document.getElementById('lampa-update-progress-style')?.remove();
+        return;
+      }
+      panel.querySelector('.lup-status').textContent = state.status;
+      panel.querySelector('.lup-percent').textContent = state.percent + '%';
+      panel.querySelector('.lup-fill').style.width = state.percent + '%';
+      panel.querySelector('.lup-detail').textContent = state.detail || 'Пожалуйста, не закрывайте приложение';
+    })()`).catch(() => {});
+  }
+}
+
 function showUpdateReadyWindow(version) {
   return new Promise((resolve) => {
     if (updateWindow && !updateWindow.isDestroyed()) {
@@ -171,6 +227,7 @@ function configureAutoUpdates() {
 
   autoUpdater.on('update-available', (info) => {
     console.log('Lampa update available:', info.version);
+    setUpdateProgress('Подготовка загрузки обновления', 0, `Доступна версия ${info.version}`);
   });
 
   autoUpdater.on('update-not-available', (info) => {
@@ -178,11 +235,17 @@ function configureAutoUpdates() {
   });
 
   autoUpdater.on('download-progress', (progress) => {
-    console.log(`Lampa update download: ${Math.round(progress.percent)}%`);
+    const percent = Math.round(progress.percent);
+    const transferred = (progress.transferred / 1024 / 1024).toFixed(1);
+    const total = (progress.total / 1024 / 1024).toFixed(1);
+    const speed = (progress.bytesPerSecond / 1024 / 1024).toFixed(1);
+    console.log(`Lampa update download: ${percent}%`);
+    setUpdateProgress('Загрузка обновления', percent, `${transferred} из ${total} МБ · ${speed} МБ/с`);
   });
 
   autoUpdater.on('update-downloaded', async (info) => {
     console.log('Lampa update downloaded:', info.version);
+    setUpdateProgress('hide');
 
     try {
       const choice = await showUpdateReadyWindow(info.version);
@@ -198,6 +261,7 @@ function configureAutoUpdates() {
 
   autoUpdater.on('error', (error) => {
     // Update checks are best-effort: an offline launch must not interrupt Lampa.
+    setUpdateProgress('hide');
     console.error('Lampa auto-update error:', error);
   });
 
@@ -412,6 +476,10 @@ function createWindow() {
   });
 
   win.webContents.on('dom-ready', () => {
+    if (updateProgressState) {
+      const state = updateProgressState;
+      setUpdateProgress(state.status, state.percent, state.detail);
+    }
     win.webContents.insertCSS(`
       .head { top: 36px !important; }
 
