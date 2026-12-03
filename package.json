@@ -94,7 +94,8 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "installerIcon": "icons/icon.ico",
-      "uninstallerIcon": "icons/icon.ico"
+      "uninstallerIcon": "icons/icon.ico",
+      "include": "build/installer.nsh"
     }
   },
   "engines": {
