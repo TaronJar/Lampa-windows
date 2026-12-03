@@ -33,6 +33,16 @@ let html = `<div class="about">
                 <small>Builded</small><br>
                 <span>{__APP_BUILD__}</span>
             </div>
+
+            <div>
+                <small>Оригинальный проект</small><br>
+                <a href="https://github.com/yumata/lampa-source" target="_blank" rel="noopener noreferrer">Yumata / lampa-source</a>
+            </div>
+
+            <div>
+                <small>Windows-версия</small><br>
+                <a href="https://github.com/TaronJar/lampa-windows" target="_blank" rel="noopener noreferrer">TaronJar / lampa-windows</a>
+            </div>
         </div>
     </div>
 
