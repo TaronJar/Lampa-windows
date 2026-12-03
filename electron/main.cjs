@@ -341,9 +341,13 @@ function isTcpPortListening(port) {
   });
 }
 
+let currentTorrServerStatus = { text: 'Подготовка TorrServer...', pending: true };
+
 function updateTorrServerStatus(win, text, pending = false) {
+  currentTorrServerStatus = { text, pending };
+
   if (win && !win.isDestroyed()) {
-    win.webContents.send('torrserver-status', { text, pending });
+    win.webContents.send('torrserver-status', currentTorrServerStatus);
   }
 }
 
@@ -564,6 +568,8 @@ function createWindow() {
   });
 
   win.webContents.on('dom-ready', () => {
+    win.webContents.send('torrserver-status', currentTorrServerStatus);
+
     if (updateProgressState) {
       const state = updateProgressState;
       setUpdateProgress(state.status, state.percent, state.detail);
