@@ -11,30 +11,30 @@ Function un.UserDataPageCreate
   nsDialogs::Create 1018
   Pop $0
 
-  if $0 == error
+  ${If} $0 == error
     Abort
-  endif
+  ${EndIf}
 
-  NSD_CreateLabel 0 0 100% 24u "Удаление Lampa будет выполнено. Дополнительно можно удалить пользовательские данные:"
+  ${NSD_CreateLabel} 0 0 100% 24u "Удаление Lampa будет выполнено. Дополнительно можно удалить пользовательские данные:"
   Pop $1
 
-  NSD_CreateCheckbox 0 34u 100% 18u "Удалить настройки и TorrServer"
+  ${NSD_CreateCheckbox} 0 34u 100% 18u "Удалить настройки и TorrServer"
   Pop $DeleteUserDataCheckbox
 
   nsDialogs::Show
 FunctionEnd
 
 Function un.UserDataPageLeave
-  NSD_GetState $DeleteUserDataCheckbox $0
+  ${NSD_GetState} $DeleteUserDataCheckbox $0
   StrCpy $DeleteUserData "0"
-  if $0 == 1
+  ${If} $0 == 1
     StrCpy $DeleteUserData "1"
-  endif
+  ${EndIf}
 FunctionEnd
 
 !macro customUnInstall
-  if $DeleteUserData == "1"
+  ${If} $DeleteUserData == "1"
     SetShellVarContext current
-    RMDir /r "$APPDATA\\Lampa"
-  endif
+    RMDir /r "$APPDATA\Lampa"
+  ${EndIf}
 !macroend
