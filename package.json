@@ -6,7 +6,7 @@
   "scripts": {
     "start": "gulp",
     "debug": "gulp debug",
-    "dev:desktop": "concurrently -k \"gulp\" \"wait-on http://localhost:3000 && electron .\"",
+    "dev:desktop": "concurrently -k \"gulp\" \"wait-on http://localhost:3000 file:build/web/app.js && electron .\"",
     "build:desktop": "gulp desktop",
     "dist:win": "npm run build:desktop && electron-builder --win nsis",
     "test": "vitest",
