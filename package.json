@@ -6,7 +6,7 @@
   "scripts": {
     "start": "gulp",
     "debug": "gulp debug",
-    "dev:desktop": "npm run prepare:torrserver && concurrently -k \"gulp\" \"wait-on http://localhost:3000 file:build/web/app.js && electron .\"",
+    "dev:desktop": "concurrently --kill-others-on-fail \"gulp\" \"wait-on http://localhost:3000 file:build/web/app.js && electron .\" \"npm:prepare:torrserver\"",
     "build:desktop": "gulp desktop",
     "dist:win": "npm run prepare:torrserver && npm run icon:win && npm run build:desktop && electron-builder --win nsis --publish never",
     "prepare:torrserver": "node scripts/download-torrserver.cjs",
@@ -31,7 +31,8 @@
     "concurrently": "^9.2.1",
     "wait-on": "^8.0.3",
     "png-to-ico": "^2.1.8",
-    "sharp": "^0.34.5"
+    "sharp": "^0.34.5",
+    "gulp-uglifycss": "^1.1.0"
   },
   "dependencies": {
     "@babel/core": "^7.15.8",

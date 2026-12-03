@@ -44,6 +44,15 @@ async function startTorrServer(win) {
     ? path.join(process.resourcesPath, 'torrserver', TORRSERVER_EXE)
     : path.join(__dirname, '..', 'vendor', 'torrserver', TORRSERVER_EXE);
 
+  if (!fs.existsSync(executable) && !app.isPackaged) {
+    // In development the GST binary is downloaded in parallel with the Lampa build.
+    // Keep waiting in the background without delaying the Electron window.
+    updateTorrServerStatus(win, 'Загрузка TorrServer GST...', true);
+    for (let attempt = 0; attempt < 600 && !fs.existsSync(executable); attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  }
+
   if (!fs.existsSync(executable)) {
     console.error('TorrServer executable not found:', executable);
     updateTorrServerStatus(win, 'TorrServer не найден', false);
