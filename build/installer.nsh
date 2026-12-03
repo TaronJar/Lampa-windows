@@ -1,10 +1,40 @@
-!macro customUnInstallSection
+!include "nsDialogs.nsh"
 
-  Section /o "Удалить пользовательские данные Lampa (настройки и TorrServer)" SEC_DELETE_LAMPA_USER_DATA
-    ; Electron stores this app's userData under %APPDATA%\Lampa.
-    ; Keep it by default; remove it only when the user selects this option.
+Var DeleteUserDataCheckbox
+Var DeleteUserData
+
+!macro customUnWelcomePage
+  UninstPage custom un.UserDataPageCreate un.UserDataPageLeave
+!macroend
+
+Function un.UserDataPageCreate
+  nsDialogs::Create 1018
+  Pop $0
+
+  if $0 == error
+    Abort
+  endif
+
+  NSD_CreateLabel 0 0 100% 24u "Удаление Lampa будет выполнено. Дополнительно можно удалить пользовательские данные:"
+  Pop $1
+
+  NSD_CreateCheckbox 0 34u 100% 18u "Удалить настройки и TorrServer"
+  Pop $DeleteUserDataCheckbox
+
+  nsDialogs::Show
+FunctionEnd
+
+Function un.UserDataPageLeave
+  NSD_GetState $DeleteUserDataCheckbox $0
+  StrCpy $DeleteUserData "0"
+  if $0 == 1
+    StrCpy $DeleteUserData "1"
+  endif
+FunctionEnd
+
+!macro customUnInstall
+  if $DeleteUserData == "1"
     SetShellVarContext current
-    RMDir /r "$APPDATA\Lampa"
-  SectionEnd
-
+    RMDir /r "$APPDATA\\Lampa"
+  endif
 !macroend
