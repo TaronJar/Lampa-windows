@@ -24,7 +24,7 @@
     "gulp-newer": "^1.4.0",
     "sass": "^1.43.4",
     "vitest": "^0.32.4",
-    "electron": "^39.0.0",
+    "electron": "^45.6.0",
     "electron-builder": "^26.0.12",
     "concurrently": "^9.2.1",
     "wait-on": "^8.0.3"
