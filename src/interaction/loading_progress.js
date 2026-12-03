@@ -18,11 +18,34 @@ function init(){
 
     $('body').append(html)
 
-    service_indicator = $('<div class="lp-service-indicator" role="status" aria-live="polite"></div>').css({
+    $('<style>').text(`
+        @keyframes lp-torrserver-spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .lp-service-spinner {
+            width: 0.9em;
+            height: 0.9em;
+            flex: 0 0 0.9em;
+            border: 2px solid rgba(255,255,255,0.25);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: lp-torrserver-spin 0.8s linear infinite;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .lp-service-spinner { animation: none; }
+        }
+    `).appendTo('head')
+
+    service_indicator = $('<div class="lp-service-indicator" role="status" aria-live="polite"><span class="lp-service-spinner" aria-hidden="true"></span><span class="lp-service-label"></span></div>').css({
         position: 'fixed',
         right: '1.2em',
         bottom: '1.2em',
         zIndex: 100000,
+        display: 'none',
+        alignItems: 'center',
+        gap: '0.65em',
         maxWidth: 'min(90vw, 32em)',
         padding: '0.65em 1em',
         borderRadius: '0.45em',
@@ -31,8 +54,7 @@ function init(){
         fontSize: '0.9em',
         lineHeight: 1.4,
         boxShadow: '0 2px 12px rgba(0,0,0,0.3)',
-        pointerEvents: 'none',
-        display: 'none'
+        pointerEvents: 'none'
     })
 
     $('body').append(service_indicator)
@@ -82,20 +104,21 @@ function serviceStatus(status){
     // Keep the TorrServer state visible in the main app, independently of the splash.
     if(service_indicator){
         clearTimeout(service_timer)
-        service_indicator.text(message)
+        service_indicator.find('.lp-service-label').text(service_pending ? 'Загрузка TorrServer' : message)
+        service_indicator.find('.lp-service-spinner').toggle(service_pending)
 
         if(service_pending){
-            service_indicator.show()
+            service_indicator.css('display', 'flex').stop(true, true).show()
         }
         else if(/запущен|уже запущен/i.test(message)){
-            service_indicator.show()
+            service_indicator.css('display', 'flex').stop(true, true).show()
             service_timer = setTimeout(()=>{
                 service_indicator.fadeOut(300)
             },4000)
         }
         else if(message){
             // Keep errors visible so the user can tell why TorrServer is unavailable.
-            service_indicator.show()
+            service_indicator.css('display', 'flex').stop(true, true).show()
         }
         else{
             service_indicator.hide()
