@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('lampaDesktop', Object.freeze({
   version: appVersion,
   isDesktop: true,
   getTorrServerStatus: () => torrServerStatus,
+  launchExternalApp: (executablePath, args = []) => ipcRenderer.invoke('lampa:launch-external-app', executablePath, args),
   onTorrServerStatus: (callback) => {
     if (typeof callback === 'function') {
       ipcRenderer.on('torrserver-status', (_event, status) => callback(status));
