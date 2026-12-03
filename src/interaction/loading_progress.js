@@ -1,6 +1,8 @@
 import Lang from '../core/lang'
 
 let html
+let service_indicator
+let service_timer
 let destroyed = false
 let service_pending = false
 
@@ -16,6 +18,25 @@ function init(){
     </div>`)
 
     $('body').append(html)
+
+    service_indicator = $('<div class="lp-service-indicator" role="status" aria-live="polite"></div>').css({
+        position: 'fixed',
+        right: '1.2em',
+        bottom: '1.2em',
+        zIndex: 100000,
+        maxWidth: 'min(90vw, 32em)',
+        padding: '0.65em 1em',
+        borderRadius: '0.45em',
+        background: 'rgba(20, 22, 24, 0.92)',
+        color: '#fff',
+        fontSize: '0.9em',
+        lineHeight: 1.4,
+        boxShadow: '0 2px 12px rgba(0,0,0,0.3)',
+        pointerEvents: 'none',
+        display: 'none'
+    })
+
+    $('body').append(service_indicator)
 
     step(0)
 
@@ -54,10 +75,37 @@ function status(text){
  * @param {{text: string, pending: boolean}} status
  */
 function serviceStatus(status){
-    if(destroyed || !status) return
+    if(!status) return
 
-    html.find('.lp-service-status').text(status.text || '')
+    const message = status.text || ''
     service_pending = !!status.pending
+
+    // Keep the TorrServer state visible after the main Lampa splash disappears.
+    if(service_indicator){
+        clearTimeout(service_timer)
+        service_indicator.text(message)
+
+        if(service_pending){
+            service_indicator.show()
+        }
+        else if(/запущен|уже запущен/i.test(message)){
+            service_indicator.show()
+            service_timer = setTimeout(()=>{
+                service_indicator.fadeOut(300)
+            },4000)
+        }
+        else if(message){
+            // Keep errors visible so the user can tell why TorrServer is unavailable.
+            service_indicator.show()
+        }
+        else{
+            service_indicator.hide()
+        }
+    }
+
+    if(!destroyed && html){
+        html.find('.lp-service-status').text(message)
+    }
 }
 
 /**
