@@ -15,10 +15,10 @@ Function un.UserDataPageCreate
     Abort
   ${EndIf}
 
-  ${NSD_CreateLabel} 0 0 100% 24u "Удаление Lampa будет выполнено. Дополнительно можно удалить пользовательские данные:"
+  ${NSD_CreateLabel} 0 0 100% 24u "Дополнительно можно удалить все пользовательские данные приложения:"
   Pop $1
 
-  ${NSD_CreateCheckbox} 0 34u 100% 18u "Удалить настройки и TorrServer"
+  ${NSD_CreateCheckbox} 0 34u 100% 18u "Удалить пользовательские данные Lampa"
   Pop $DeleteUserDataCheckbox
 
   nsDialogs::Show
