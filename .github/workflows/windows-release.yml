@@ -100,7 +100,7 @@ jobs:
         run: |
           gh release view "$env:RELEASE_TAG" --repo "$env:GITHUB_REPOSITORY" *> $null
           if ($LASTEXITCODE -ne 0) {
-            gh release create "$env:RELEASE_TAG" --repo "$env:GITHUB_REPOSITORY" --title "Lampa $env:RELEASE_TAG" --notes "Windows x64 installer for Lampa."
+            gh release create "$env:RELEASE_TAG" --repo "$env:GITHUB_REPOSITORY" --title "Lampa $env:RELEASE_TAG" --notes "Установщик Lampa для Windows (64-bit)."
             if ($LASTEXITCODE -ne 0) {
               throw "Could not create GitHub release $env:RELEASE_TAG"
             }
