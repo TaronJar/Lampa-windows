@@ -39,7 +39,10 @@ class Base extends Emit{
 
         if(!this.data.title && !this.has(Icon)) this.html.find('.items-line__head')?.remove()
 
-        this.html.on('visible', this.visible.bind(this))
+        this.html.on('visible', ()=>{
+            this.visible()
+            requestAnimationFrame(()=>this.updateScrollArrows())
+        })
 
         this.body.append(this.scroll.render(true))
 
@@ -88,10 +91,12 @@ class Base extends Emit{
             requestAnimationFrame(()=>this.updateScrollArrows())
         })
 
-        this.scrollMutationObserver.observe(this.scroll.body(true), {childList: true, subtree: true})
+        this.scrollMutationObserver.observe(this.html, {childList: true, subtree: true})
 
         if(typeof ResizeObserver !== 'undefined'){
             this.scrollResizeObserver = new ResizeObserver(()=>this.updateScrollArrows())
+            this.scrollResizeObserver.observe(this.html)
+            this.scrollResizeObserver.observe(this.scroll.render(true))
             this.scrollResizeObserver.observe(this.scroll.body(true))
             this.scrollResizeObserver.observe(this.scroll.body(true).parentElement)
         }
@@ -100,6 +105,8 @@ class Base extends Emit{
         this.scroll.render(true).addEventListener('scroll', ()=>this.updateScrollArrows())
 
         this.updateScrollArrows()
+        requestAnimationFrame(()=>this.updateScrollArrows())
+        requestAnimationFrame(()=>requestAnimationFrame(()=>this.updateScrollArrows()))
     }
 
     updateScrollArrows(){
