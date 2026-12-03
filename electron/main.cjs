@@ -43,22 +43,37 @@ async function startTorrServer(win) {
     return;
   }
 
-  const executable = app.isPackaged
+  // This folder is writable and survives application updates/reinstalls.
+  // A manually supplied binary here takes priority over the bundled copy.
+  const dataDirectory = path.join(app.getPath('userData'), 'TorrServer');
+  fs.mkdirSync(dataDirectory, { recursive: true });
+
+  const manualExecutable = path.join(dataDirectory, TORRSERVER_EXE);
+  const bundledExecutable = app.isPackaged
     ? path.join(process.resourcesPath, 'torrserver', TORRSERVER_EXE)
     : path.join(__dirname, '..', 'vendor', 'torrserver', TORRSERVER_EXE);
 
-  if (!fs.existsSync(executable) && !app.isPackaged) {
+  let executable = [manualExecutable, bundledExecutable]
+    .find((candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile());
+
+  if (!executable && !app.isPackaged) {
     // In development the GST binary is downloaded in parallel with the Lampa build.
     // Keep waiting in the background without delaying the Electron window.
     updateTorrServerStatus(win, 'Загрузка TorrServer GST...', true);
-    for (let attempt = 0; attempt < 600 && !fs.existsSync(executable); attempt++) {
+    for (let attempt = 0; attempt < 600 && !executable; attempt++) {
       await new Promise((resolve) => setTimeout(resolve, 500));
+      executable = [manualExecutable, bundledExecutable]
+        .find((candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile());
     }
   }
 
-  if (!fs.existsSync(executable)) {
-    console.error('TorrServer executable not found:', executable);
-    updateTorrServerStatus(win, 'TorrServer не найден', false);
+  if (!executable) {
+    console.error('TorrServer executable not found. Manual install location:', manualExecutable);
+    updateTorrServerStatus(
+      win,
+      'TorrServer не найден. Поместите ' + TORRSERVER_EXE + ' в папку: ' + dataDirectory,
+      false
+    );
     return;
   }
 
@@ -71,9 +86,6 @@ async function startTorrServer(win) {
     updateTorrServerStatus(win, 'TorrServer уже запущен', false);
     return;
   }
-
-  const dataDirectory = path.join(app.getPath('userData'), 'TorrServer');
-  fs.mkdirSync(dataDirectory, { recursive: true });
 
   try {
     const server = spawn(
