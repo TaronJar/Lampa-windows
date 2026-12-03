@@ -1,6 +1,10 @@
 const { app, BrowserWindow, shell, dialog } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
+
+// Keep the Windows edition's profile separate from the original Lampa installation.
+// Set this before app readiness so Chromium storage and all app data use the new folder.
+app.setPath('userData', path.join(app.getPath('appData'), 'Lampa-Windows'));
 const fs = require('node:fs');
 const fspRename = (source, destination) => fs.promises.rename(source, destination);
 const net = require('node:net');
