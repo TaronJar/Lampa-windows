@@ -1,8 +1,98 @@
 const { app, BrowserWindow, shell, dialog } = require('electron');
 const path = require('node:path');
+const fs = require('node:fs');
+const net = require('node:net');
+const { spawn } = require('node:child_process');
 
 const isDev = !app.isPackaged;
 const DEV_URL = 'http://localhost:3000';
+const TORRSERVER_PORT = 8090;
+const TORRSERVER_EXE = 'TorrServer-windows-amd64.exe';
+
+let torrServerProcess = null;
+
+function isTcpPortListening(port) {
+  return new Promise((resolve) => {
+    const socket = net.createConnection({ host: '127.0.0.1', port });
+    let settled = false;
+
+    const finish = (listening) => {
+      if (settled) return;
+      settled = true;
+      socket.destroy();
+      resolve(listening);
+    };
+
+    socket.setTimeout(500);
+    socket.once('connect', () => finish(true));
+    socket.once('timeout', () => finish(false));
+    socket.once('error', () => finish(false));
+  });
+}
+
+async function startTorrServer() {
+  if (process.platform !== 'win32') return;
+
+  const executable = app.isPackaged
+    ? path.join(process.resourcesPath, 'torrserver', TORRSERVER_EXE)
+    : path.join(__dirname, '..', 'vendor', 'torrserver', TORRSERVER_EXE);
+
+  if (!fs.existsSync(executable)) {
+    console.error('TorrServer executable not found:', executable);
+    return;
+  }
+
+  // Do not start a second server or take ownership of a server started elsewhere.
+  if (await isTcpPortListening(TORRSERVER_PORT)) {
+    console.log('TorrServer port is already in use; leaving the existing process untouched.');
+    return;
+  }
+
+  const dataDirectory = path.join(app.getPath('userData'), 'TorrServer');
+  fs.mkdirSync(dataDirectory, { recursive: true });
+
+  try {
+    const server = spawn(
+      executable,
+      ['-p', String(TORRSERVER_PORT), '-d', dataDirectory],
+      {
+        cwd: dataDirectory,
+        windowsHide: true,
+        stdio: 'ignore',
+        detached: false
+      }
+    );
+
+    torrServerProcess = server;
+
+    server.once('error', (error) => {
+      console.error('Failed to start TorrServer:', error);
+      if (torrServerProcess === server) torrServerProcess = null;
+    });
+
+    server.once('exit', (code, signal) => {
+      console.log('TorrServer exited:', { code, signal });
+      if (torrServerProcess === server) torrServerProcess = null;
+    });
+  } catch (error) {
+    console.error('Failed to start TorrServer:', error);
+    torrServerProcess = null;
+  }
+}
+
+function stopTorrServer() {
+  const server = torrServerProcess;
+  torrServerProcess = null;
+
+  // Only stop the process created by this Lampa instance.
+  if (server && !server.killed) {
+    try {
+      server.kill();
+    } catch (error) {
+      console.error('Failed to stop TorrServer:', error);
+    }
+  }
+}
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -94,14 +184,17 @@ function createWindow() {
   if (isDev) win.webContents.openDevTools({ mode: 'detach' });
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   app.setAppUserModelId('com.taron.lampa');
+  await startTorrServer();
   createWindow();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
+
+app.on('before-quit', stopTorrServer);
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();

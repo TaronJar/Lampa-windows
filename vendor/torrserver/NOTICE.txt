@@ -1,0 +1,18 @@
+TorrServer third-party component
+
+Name: TorrServer
+Version: MatriX.152
+Project: https://github.com/YouROK/TorrServer
+License: GNU General Public License, version 3 (GPL-3.0)
+License text: LICENSE.txt
+
+The Windows x64 executable is downloaded from the official MatriX.152 release:
+https://github.com/YouROK/TorrServer/releases/download/MatriX.152/TorrServer-windows-amd64.exe
+
+Corresponding source code for this exact release:
+https://github.com/YouROK/TorrServer/archive/refs/tags/MatriX.152.zip
+
+SHA-256 of the distributed Windows executable:
+aaedd084184a25356f2c2b8aaaff411a3106f63919c8ff3203dd4b52a12b3d74
+
+TorrServer is an independent third-party program. It is not developed by or affiliated with the Lampa desktop application.
