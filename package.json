@@ -8,7 +8,7 @@
     "debug": "gulp debug",
     "dev:desktop": "concurrently -k \"gulp\" \"wait-on http://localhost:3000 file:build/web/app.js && electron .\"",
     "build:desktop": "gulp desktop",
-    "dist:win": "npm run icon:win && npm run build:desktop && electron-builder --win nsis",
+    "dist:win": "npm run icon:win && npm run build:desktop && electron-builder --win nsis --publish never",
     "test": "vitest",
     "doc": "gulp doc",
     "icon:win": "node scripts/create-icon.cjs"
