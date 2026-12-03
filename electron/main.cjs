@@ -53,24 +53,24 @@ function setUpdateProgress(status, percent = 0, detail = '') {
         style.textContent = \`
           #lampa-update-progress {
             position: fixed; z-index: 2147483646; top: 48px; right: 20px;
-            width: 310px; padding: 14px 15px 12px; border: 1px solid #34434b;
-            border-radius: 12px; color: #f2f6f8; background: rgba(17, 23, 30, .97);
-            box-shadow: 0 12px 34px rgba(0,0,0,.38); font: 12px/1.4 "Segoe UI", Arial, sans-serif;
+            width: 320px; padding: 16px 18px 14px; border: 1px solid rgba(255,255,255,.09);
+            border-radius: 14px; color: #fff; background: rgba(29, 31, 32, .97);
+            box-shadow: 0 12px 34px rgba(0,0,0,.34); font: 13px/1.45 "SegoeUI", "Segoe UI", sans-serif;
             pointer-events: none; backdrop-filter: blur(12px);
           }
           #lampa-update-progress .lup-head { display:flex; align-items:center; gap:10px; }
           #lampa-update-progress .lup-mark {
             width:30px; height:30px; flex:0 0 30px; display:grid; place-items:center;
-            border-radius:9px; color:#10201e; font-size:17px; font-weight:800;
-            background:linear-gradient(135deg,#8ce7d4,#58c7c4);
+            border-radius:9px; color:#fff; font-size:16px; font-weight:600;
+            background:rgba(255,255,255,.1);
           }
           #lampa-update-progress .lup-titles { min-width:0; flex:1; }
-          #lampa-update-progress .lup-title { font-size:12px; font-weight:650; }
-          #lampa-update-progress .lup-status { margin-top:2px; color:#a7b4c0; font-size:11px; }
-          #lampa-update-progress .lup-percent { color:#83dfd0; font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; }
-          #lampa-update-progress .lup-track { height:5px; margin-top:12px; overflow:hidden; border-radius:8px; background:#29343d; }
-          #lampa-update-progress .lup-fill { width:0; height:100%; border-radius:8px; background:linear-gradient(90deg,#56bdb7,#91ead5); transition:width .2s ease; }
-          #lampa-update-progress .lup-detail { margin-top:7px; color:#8493a2; font-size:10px; }\`;
+          #lampa-update-progress .lup-title { font-size:13px; font-weight:600; }
+          #lampa-update-progress .lup-status { margin-top:2px; color:rgba(255,255,255,.62); font-size:12px; }
+          #lampa-update-progress .lup-percent { color:#fff; font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; }
+          #lampa-update-progress .lup-track { height:5px; margin-top:12px; overflow:hidden; border-radius:8px; background:rgba(255,255,255,.13); }
+          #lampa-update-progress .lup-fill { width:0; height:100%; border-radius:8px; background:#fff; transition:width .2s ease; }
+          #lampa-update-progress .lup-detail { margin-top:7px; color:rgba(255,255,255,.52); font-size:11px; }\`;
         document.head.appendChild(style);
         document.body.appendChild(panel);
       }
@@ -162,8 +162,8 @@ function showUpdateReadyWindow(version) {
   html, body { width: 100%; height: 100%; margin: 0; }
   body {
     display: grid; place-items: center; overflow: hidden;
-    color: #f4f6fb; background: #11151d;
-    font-family: "Segoe UI", Arial, sans-serif;
+    color: #fff; background: #1d1f20;
+    font-family: "SegoeUI", "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
   }
   .window { width: 100%; height: 100%; padding: 28px 30px 25px; position: relative; }
@@ -171,28 +171,28 @@ function showUpdateReadyWindow(version) {
   .logo {
     width: 42px; height: 42px; border-radius: 13px;
     display: grid; place-items: center; font-size: 23px; font-weight: 700;
-    color: #101820; background: linear-gradient(135deg, #8ce7d4, #4cb9c8);
-    box-shadow: 0 5px 22px #49c8bb30;
+    color: #fff; background: rgba(255,255,255,.1);
+    box-shadow: none;
   }
-  .brand { font-size: 17px; font-weight: 650; letter-spacing: .1px; }
-  .eyebrow { margin-top: 3px; color: #8994a7; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; }
-  h1 { margin: 0 0 9px; font-size: 21px; font-weight: 650; letter-spacing: -.35px; }
-  .description { margin: 0; color: #aab3c2; font-size: 13px; line-height: 1.55; }
+  .brand { font-size: 18px; font-weight: 400; letter-spacing: 0; }
+  .eyebrow { margin-top: 4px; color: rgba(255,255,255,.55); font-size: 12px; letter-spacing: 0; text-transform: none; }
+  h1 { margin: 0 0 12px; font-size: 25px; font-weight: 300; letter-spacing: 0; }
+  .description { margin: 0; color: rgba(255,255,255,.7); font-size: 14px; line-height: 1.6; font-weight: 300; }
   .version {
     display: inline-flex; align-items: center; gap: 8px; margin-top: 18px;
-    padding: 8px 11px; border: 1px solid #293746; border-radius: 8px;
-    color: #dce6ed; background: #18232c; font-size: 12px;
+    padding: 9px 12px; border: 0; border-radius: .7em;
+    color: rgba(255,255,255,.82); background: rgba(255,255,255,.1); font-size: 13px;
   }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: #65d6b5; box-shadow: 0 0 10px #65d6b580; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #fff; opacity: .8; }
   .actions { position: absolute; left: 30px; right: 30px; bottom: 25px; display: flex; justify-content: flex-end; gap: 10px; }
   a {
-    height: 38px; display: inline-flex; align-items: center; justify-content: center;
-    padding: 0 15px; border-radius: 8px; text-decoration: none;
-    font-size: 12px; font-weight: 600; transition: filter .15s, background .15s;
+    height: 42px; display: inline-flex; align-items: center; justify-content: center;
+    padding: 0 17px; border-radius: .7em; text-decoration: none;
+    font-size: 14px; font-weight: 600; transition: filter .15s, background .15s;
   }
   a:hover { filter: brightness(1.12); }
-  .later { color: #c5ccda; border: 1px solid #343d4b; background: #1b222d; }
-  .install { color: #10201e; background: linear-gradient(135deg, #8ce7d4, #58c7c4); box-shadow: 0 4px 16px #52c8b52b; }
+  .later { color: rgba(255,255,255,.9); border: 0; background: rgba(255,255,255,.1); }
+  .install { color: #1d1f20; background: #fff; box-shadow: none; }
 </style>
 </head>
 <body>
