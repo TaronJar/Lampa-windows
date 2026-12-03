@@ -42,7 +42,7 @@ function setUpdateProgress(status, percent = 0, detail = '') {
         panel.innerHTML = '<div class="lup-head"><span class="lup-mark">L</span><div class="lup-titles"><div class="lup-title">Обновление Lampa</div><div class="lup-status"></div></div><div class="lup-percent">0%</div></div><div class="lup-track"><div class="lup-fill"></div></div><div class="lup-detail"></div>';
         const style = document.createElement('style');
         style.id = 'lampa-update-progress-style';
-        style.textContent = `
+        style.textContent = \`
           #lampa-update-progress {
             position: fixed; z-index: 2147483646; top: 48px; right: 20px;
             width: 310px; padding: 14px 15px 12px; border: 1px solid #34434b;
@@ -62,8 +62,7 @@ function setUpdateProgress(status, percent = 0, detail = '') {
           #lampa-update-progress .lup-percent { color:#83dfd0; font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; }
           #lampa-update-progress .lup-track { height:5px; margin-top:12px; overflow:hidden; border-radius:8px; background:#29343d; }
           #lampa-update-progress .lup-fill { width:0; height:100%; border-radius:8px; background:linear-gradient(90deg,#56bdb7,#91ead5); transition:width .2s ease; }
-          #lampa-update-progress .lup-detail { margin-top:7px; color:#8493a2; font-size:10px; }
-        `;
+          #lampa-update-progress .lup-detail { margin-top:7px; color:#8493a2; font-size:10px; }\`;
         document.head.appendChild(style);
         document.body.appendChild(panel);
       }
