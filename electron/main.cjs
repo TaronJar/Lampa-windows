@@ -37,8 +37,11 @@ function updateTorrServerStatus(win, text, pending = false) {
 }
 
 async function startTorrServer(win) {
-  updateTorrServerStatus(win, 'Запуск TorrServer...', true);
-  if (process.platform !== 'win32') return;
+  updateTorrServerStatus(win, 'Подготовка TorrServer...', true);
+  if (process.platform !== 'win32') {
+    updateTorrServerStatus(win, 'TorrServer доступен только в Windows', false);
+    return;
+  }
 
   const executable = app.isPackaged
     ? path.join(process.resourcesPath, 'torrserver', TORRSERVER_EXE)
@@ -58,6 +61,9 @@ async function startTorrServer(win) {
     updateTorrServerStatus(win, 'TorrServer не найден', false);
     return;
   }
+
+  // The binary is ready (or was already present), so the download step is skipped.
+  updateTorrServerStatus(win, 'Запуск TorrServer...', true);
 
   // Do not start a second server or take ownership of a server started elsewhere.
   if (await isTcpPortListening(TORRSERVER_PORT)) {
