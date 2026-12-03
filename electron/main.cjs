@@ -7,7 +7,7 @@ const { spawn } = require('node:child_process');
 const isDev = !app.isPackaged;
 const DEV_URL = 'http://localhost:3000';
 const TORRSERVER_PORT = 8090;
-const TORRSERVER_EXE = 'TorrServer-windows-amd64.exe';
+const TORRSERVER_EXE = 'TorrServer-gst-windows-amd64.exe';
 
 let torrServerProcess = null;
 
