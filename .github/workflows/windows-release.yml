@@ -42,6 +42,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -52,25 +54,43 @@ jobs:
         shell: pwsh
         run: |
           $releaseTag = ""
+          $createTag = $false
+          $packageVersion = node -p "require('./package.json').version"
+
           if ("${{ github.ref_type }}" -eq "tag") {
             $releaseTag = "${{ github.ref_name }}"
           } elseif ("${{ github.event_name }}" -eq "workflow_dispatch") {
             $releaseTag = "${{ inputs.release_tag }}".Trim()
+          } elseif ("${{ github.event_name }}" -eq "push" -and "${{ github.ref }}" -eq "refs/heads/main") {
+            $latestTag = git tag --list "v*" --sort=-version:refname | Select-Object -First 1
+            if (-not $latestTag -or ([version]$packageVersion -gt [version]$latestTag.TrimStart('v'))) {
+              $releaseTag = "v$packageVersion"
+              $createTag = $true
+            }
           }
 
           if ($releaseTag) {
             $tagVersion = $releaseTag.TrimStart('v')
-            $packageVersion = node -p "require('./package.json').version"
             if ($tagVersion -ne $packageVersion) {
               throw "Release tag $releaseTag does not match package.json version $packageVersion"
             }
             "RELEASE_TAG=$releaseTag" | Out-File -FilePath $env:GITHUB_ENV -Append
             "PUBLISH_RELEASE=true" | Out-File -FilePath $env:GITHUB_ENV -Append
+            "CREATE_RELEASE_TAG=$($createTag.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_ENV -Append
             Write-Host "Release mode: $releaseTag"
           } else {
             "PUBLISH_RELEASE=false" | Out-File -FilePath $env:GITHUB_ENV -Append
-            Write-Host "Build-only mode: no GitHub Release will be published."
+            Write-Host "Build-only mode: package version $packageVersion has no newer release."
           }
+
+      - name: Create and push version tag
+        if: env.CREATE_RELEASE_TAG == 'true'
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag "$env:RELEASE_TAG" "$env:GITHUB_SHA"
+          git push origin "$env:RELEASE_TAG"
 
       - name: Create release before uploading build artifacts
         if: env.PUBLISH_RELEASE == 'true'
