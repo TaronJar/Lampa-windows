@@ -29,7 +29,15 @@ function createWindow() {
     }
   });
 
-  win.once('ready-to-show', () => win.show());
+  let isClosing = false;
+
+  win.once('ready-to-show', () => {
+    if (!isClosing && !win.isDestroyed()) win.show();
+  });
+
+  win.on('close', () => {
+    isClosing = true;
+  });
 
   // Keep Lampa's fixed header below the native title bar and make the empty
   // title-bar area draggable without covering the native window controls.
@@ -71,6 +79,10 @@ function createWindow() {
     : win.loadFile(path.join(__dirname, '..', 'build', 'github', 'lampa', 'index.html'));
 
   entry.catch((error) => {
+    // Closing the window can abort loadURL/loadFile. Do not show an error dialog
+    // for that expected shutdown path.
+    if (isClosing || win.isDestroyed() || app.isQuitting) return;
+
     dialog.showErrorBox(
       'Lampa не удалось запустить',
       isDev
