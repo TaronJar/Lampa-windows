@@ -7,7 +7,6 @@
     "start": "gulp",
     "debug": "gulp debug",
     "dev:desktop": "concurrently -k \"gulp\" \"wait-on http://localhost:3000 && electron .\"",
-    "desktop": "electron .",
     "build:desktop": "gulp desktop",
     "dist:win": "npm run build:desktop && electron-builder --win nsis",
     "test": "vitest",
@@ -58,8 +57,7 @@
     "productName": "Lampa",
     "asar": true,
     "directories": {
-      "output": "release",
-      "buildResources": "electron/resources"
+      "output": "release"
     },
     "files": [
       "electron/**/*",
