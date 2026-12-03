@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, dialog } = require('electron');
+const { app, BrowserWindow, shell, dialog, ipcMain } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 
@@ -9,6 +9,10 @@ const userDataDirectory = isPortableBuild
   ? path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'Lampa-Portable-Data')
   : path.join(app.getPath('appData'), 'Lampa-Windows');
 app.setPath('userData', userDataDirectory);
+
+ipcMain.on('lampa:get-app-version', (event) => {
+  event.returnValue = app.getVersion();
+});
 const fs = require('node:fs');
 const fspRename = (source, destination) => fs.promises.rename(source, destination);
 const net = require('node:net');
