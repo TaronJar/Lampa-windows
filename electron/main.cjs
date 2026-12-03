@@ -1,4 +1,5 @@
 const { app, BrowserWindow, shell, dialog } = require('electron');
+const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 const fs = require('node:fs');
 const fspRename = (source, destination) => fs.promises.rename(source, destination);
@@ -16,8 +17,88 @@ const TORRSERVER_EXE = 'TorrServer-gst-windows-amd64.exe';
 const TORRSERVER_VERSION = 'MatriX.152';
 const TORRSERVER_URL = `https://github.com/YouROK/TorrServer/releases/download/${TORRSERVER_VERSION}/${TORRSERVER_EXE}`;
 const TORRSERVER_SHA256 = '608998b91c8e726987ea799d8b943c8c0a2092a83ee7674e5a2484b1a9e2ae82';
+const UPDATE_CHECK_INTERVAL = 6 * 60 * 60 * 1000;
 
 let torrServerProcess = null;
+let updateCheckTimer = null;
+let updateCheckRunning = false;
+
+function configureAutoUpdates() {
+  // Development builds and non-Windows platforms must never query production releases.
+  if (!app.isPackaged || process.platform !== 'win32') return;
+
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.allowDowngrade = false;
+  autoUpdater.logger = console;
+
+  autoUpdater.on('checking-for-update', () => {
+    console.log('Lampa: checking for updates...');
+  });
+
+  autoUpdater.on('update-available', (info) => {
+    console.log('Lampa update available:', info.version);
+  });
+
+  autoUpdater.on('update-not-available', (info) => {
+    console.log('Lampa is up to date:', info.version);
+  });
+
+  autoUpdater.on('download-progress', (progress) => {
+    console.log(`Lampa update download: ${Math.round(progress.percent)}%`);
+  });
+
+  autoUpdater.on('update-downloaded', async (info) => {
+    console.log('Lampa update downloaded:', info.version);
+
+    const parent = BrowserWindow.getAllWindows()[0];
+    const options = {
+      type: 'info',
+      title: 'Обновление Lampa готово',
+      message: `Версия ${info.version} загружена.`,
+      detail: 'Перезапустите Lampa, чтобы установить обновление. Можно сделать это сейчас или позже: при следующем закрытии приложения обновление установится автоматически.',
+      buttons: ['Перезапустить сейчас', 'Позже'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true
+    };
+
+    try {
+      const result = parent && !parent.isDestroyed()
+        ? await dialog.showMessageBox(parent, options)
+        : await dialog.showMessageBox(options);
+
+      if (result.response === 0) {
+        app.isQuitting = true;
+        autoUpdater.quitAndInstall(false, true);
+      }
+    } catch (error) {
+      console.error('Unable to show update-ready dialog:', error);
+    }
+  });
+
+  autoUpdater.on('error', (error) => {
+    // Update checks are best-effort: an offline launch must not interrupt Lampa.
+    console.error('Lampa auto-update error:', error);
+  });
+
+  const checkForUpdates = async () => {
+    if (updateCheckRunning || !app.isReady() || app.isQuitting) return;
+
+    updateCheckRunning = true;
+    try {
+      await autoUpdater.checkForUpdates();
+    } catch (error) {
+      console.error('Lampa update check failed:', error);
+    } finally {
+      updateCheckRunning = false;
+    }
+  };
+
+  // Give the main window and Lampa startup time before checking GitHub.
+  setTimeout(checkForUpdates, 10000);
+  updateCheckTimer = setInterval(checkForUpdates, UPDATE_CHECK_INTERVAL);
+}
 
 function isTcpPortListening(port) {
   return new Promise((resolve) => {
@@ -112,10 +193,8 @@ async function startTorrServer(win) {
     }
   }
 
-  // The binary is ready (or was already present), so the download step is skipped.
   updateTorrServerStatus(win, 'Запуск TorrServer...', true);
 
-  // Do not start a second server or take ownership of a server started elsewhere.
   if (await isTcpPortListening(TORRSERVER_PORT)) {
     console.log('TorrServer port is already in use; leaving the existing process untouched.');
     updateTorrServerStatus(win, 'TorrServer уже запущен', false);
@@ -148,7 +227,6 @@ async function startTorrServer(win) {
       if (!app.isQuitting) updateTorrServerStatus(win, 'TorrServer завершился', false);
     });
 
-    // Wait until the server actually accepts connections before marking it ready.
     for (let attempt = 0; attempt < 60; attempt++) {
       if (await isTcpPortListening(TORRSERVER_PORT)) {
         updateTorrServerStatus(win, 'TorrServer запущен', false);
@@ -170,7 +248,6 @@ function stopTorrServer() {
   const server = torrServerProcess;
   torrServerProcess = null;
 
-  // Only stop the process created by this Lampa instance.
   if (server && !server.killed) {
     try {
       server.kill();
@@ -215,8 +292,6 @@ function createWindow() {
     isClosing = true;
   });
 
-  // Keep Lampa's fixed header below the native title bar and make the empty
-  // title-bar area draggable without covering the native window controls.
   win.webContents.on('dom-ready', () => {
     win.webContents.insertCSS(`
       .head { top: 36px !important; }
@@ -255,8 +330,6 @@ function createWindow() {
     : win.loadFile(path.join(__dirname, '..', 'build', 'github', 'lampa', 'index.html'));
 
   entry.catch((error) => {
-    // Closing the window can abort loadURL/loadFile. Do not show an error dialog
-    // for that expected shutdown path.
     if (isClosing || win.isDestroyed() || app.isQuitting) return;
 
     dialog.showErrorBox(
@@ -276,13 +349,17 @@ app.whenReady().then(async () => {
   app.setAppUserModelId('com.taron.lampa');
   const win = createWindow();
   void startTorrServer(win);
+  configureAutoUpdates();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
 
-app.on('before-quit', stopTorrServer);
+app.on('before-quit', () => {
+  if (updateCheckTimer) clearInterval(updateCheckTimer);
+  stopTorrServer();
+});
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
