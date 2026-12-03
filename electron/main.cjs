@@ -344,6 +344,54 @@ async function downloadTorrServer(destination, win) {
   }
 }
 
+async function configureTorrServerDefaults(dataDirectory) {
+  const markerPath = path.join(dataDirectory, '.avi-transcode-default-applied');
+
+  // Apply this default only once. After that, the user's TorrServer setting is authoritative.
+  if (fs.existsSync(markerPath)) return;
+
+  try {
+    const response = await fetch(`http://127.0.0.1:${TORRSERVER_PORT}/gst/settings`, {
+      signal: AbortSignal.timeout(5000)
+    });
+
+    if (!response.ok) {
+      throw new Error(`TorrServer settings request failed: HTTP ${response.status}`);
+    }
+
+    const settings = await response.json();
+    if (settings.built_in !== true || !settings.config) {
+      console.log('TorrServer GStreamer settings are unavailable; AVI default was not changed.');
+      return;
+    }
+
+    if (settings.config.TranscodeAVI !== true) {
+      const saveResponse = await fetch(`http://127.0.0.1:${TORRSERVER_PORT}/gst/settings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'set',
+          config: { ...settings.config, TranscodeAVI: true }
+        }),
+        signal: AbortSignal.timeout(5000)
+      });
+
+      if (!saveResponse.ok) {
+        throw new Error(`Unable to enable AVI transcoding: HTTP ${saveResponse.status}`);
+      }
+
+      console.log('TorrServer: AVI transcoding enabled as the initial default.');
+    } else {
+      console.log('TorrServer: AVI transcoding is already enabled.');
+    }
+
+    fs.writeFileSync(markerPath, new Date().toISOString(), 'utf8');
+  } catch (error) {
+    // Do not block Lampa startup if TorrServer settings cannot be updated.
+    console.error('Unable to apply the initial TorrServer AVI setting:', error);
+  }
+}
+
 async function startTorrServer(win) {
   updateTorrServerStatus(win, 'Подготовка TorrServer...', true);
   if (process.platform !== 'win32') {
@@ -411,6 +459,7 @@ async function startTorrServer(win) {
 
     for (let attempt = 0; attempt < 60; attempt++) {
       if (await isTcpPortListening(TORRSERVER_PORT)) {
+        await configureTorrServerDefaults(dataDirectory);
         updateTorrServerStatus(win, 'TorrServer запущен', false);
         return;
       }
