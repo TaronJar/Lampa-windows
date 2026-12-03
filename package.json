@@ -21,7 +21,7 @@
     "pre-dist:win:publish": "npm install --no-audit --no-fund && node -e \"console.log('electron-updater:', require.resolve('electron-updater'))\""
   },
   "author": "Yumata, TaronJar",
-  "license": "ISC",
+  "license": "GPL-2.0-only",
   "devDependencies": {
     "@rollup/plugin-node-resolve": "^13.0.5",
     "autoprefixer": "^10.4.0",
