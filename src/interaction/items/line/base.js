@@ -39,86 +39,11 @@ class Base extends Emit{
 
         if(!this.data.title && !this.has(Icon)) this.html.find('.items-line__head')?.remove()
 
-        this.html.on('visible', ()=>{
-            this.visible()
-            requestAnimationFrame(()=>this.updateScrollArrows())
-        })
+        this.html.on('visible', this.visible.bind(this))
 
         this.body.append(this.scroll.render(true))
 
-        this.createScrollArrows()
-
         this.emit('create')
-    }
-
-    createScrollArrows(){
-        if(!this.params.scroll.horizontal) return
-
-        const arrows = document.createElement('div')
-        arrows.className = 'items-line__arrows'
-
-        const createArrow = (direction, label, icon) => {
-            const button = document.createElement('button')
-            button.type = 'button'
-            button.className = 'items-line__arrow items-line__arrow--' + direction
-            button.setAttribute('aria-label', label)
-            button.innerHTML = icon
-
-            button.addEventListener('click', (event)=>{
-                event.preventDefault()
-                event.stopPropagation()
-
-                const viewport = this.scroll.vieport()
-                const step = Math.max(240, Math.round(viewport.content * 0.8))
-
-                this.scroll.wheel(direction === 'right' ? step : -step)
-                this.updateScrollArrows()
-            })
-
-            arrows.appendChild(button)
-
-            return button
-        }
-
-        this.scrollArrows = {
-            left: createArrow('left', 'Прокрутить влево', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>'),
-            right: createArrow('right', 'Прокрутить вправо', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>')
-        }
-
-        this.html.appendChild(arrows)
-
-        this.scrollMutationObserver = new MutationObserver(()=>{
-            requestAnimationFrame(()=>this.updateScrollArrows())
-        })
-
-        this.scrollMutationObserver.observe(this.html, {childList: true, subtree: true})
-
-        if(typeof ResizeObserver !== 'undefined'){
-            this.scrollResizeObserver = new ResizeObserver(()=>this.updateScrollArrows())
-            this.scrollResizeObserver.observe(this.html)
-            this.scrollResizeObserver.observe(this.scroll.render(true))
-            this.scrollResizeObserver.observe(this.scroll.body(true))
-            this.scrollResizeObserver.observe(this.scroll.body(true).parentElement)
-        }
-        this.scroll.render(true).addEventListener('mouseenter', ()=>this.updateScrollArrows())
-        this.scroll.render(true).addEventListener('mouseleave', ()=>this.updateScrollArrows())
-        this.scroll.render(true).addEventListener('scroll', ()=>this.updateScrollArrows())
-
-        this.updateScrollArrows()
-        requestAnimationFrame(()=>this.updateScrollArrows())
-        requestAnimationFrame(()=>requestAnimationFrame(()=>this.updateScrollArrows()))
-    }
-
-    updateScrollArrows(){
-        if(!this.scrollArrows) return
-
-        const filled = this.scroll.isFilled()
-        const atStart = Math.abs(this.scroll.position()) < 2
-        const atEnd = this.scroll.isEnd()
-
-        this.scrollArrows.left.disabled = !filled || atStart
-        this.scrollArrows.right.disabled = !filled || atEnd
-        this.html.classList.toggle('items-line--scrollable', filled)
     }
 
     wheel(step){
@@ -168,9 +93,6 @@ class Base extends Emit{
     }
 
     destroy(){
-        if(this.scrollMutationObserver) this.scrollMutationObserver.disconnect()
-        if(this.scrollResizeObserver) this.scrollResizeObserver.disconnect()
-
         this.scroll.destroy()
 
         this.html.remove()
