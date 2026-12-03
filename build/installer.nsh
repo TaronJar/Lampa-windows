@@ -1,5 +1,10 @@
 !include "nsDialogs.nsh"
 
+!macro preInit
+  ExpandEnvStrings $0 "%LOCALAPPDATA%"
+  WriteRegStr HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation "$0\Programs\Lampa-Windows"
+!macroend
+
 !ifdef BUILD_UNINSTALLER
 
 Var DeleteUserDataCheckbox
