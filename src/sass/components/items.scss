@@ -52,8 +52,7 @@
         }
     }
 
-    &:hover .items-line__arrows,
-    &--scrollable:focus-within .items-line__arrows{
+    &--scrollable .items-line__arrows{
         opacity: 1;
     }
 
