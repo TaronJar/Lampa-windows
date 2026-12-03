@@ -7,9 +7,9 @@ const { Readable } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
 
 const VERSION = 'MatriX.152';
-const FILE_NAME = 'TorrServer-windows-amd64.exe';
+const FILE_NAME = 'TorrServer-gst-windows-amd64.exe';
 const URL = `https://github.com/YouROK/TorrServer/releases/download/${VERSION}/${FILE_NAME}`;
-const SHA256 = 'aaedd084184a25356f2c2b8aaaff411a3106f63919c8ff3203dd4b52a12b3d74';
+const SHA256 = '608998b91c8e726987ea799d8b943c8c0a2092a83ee7674e5a2484b1a9e2ae82';
 
 const targetDirectory = path.join(__dirname, '..', 'vendor', 'torrserver');
 const targetPath = path.join(targetDirectory, FILE_NAME);
@@ -33,7 +33,7 @@ async function main() {
     // The binary is not present yet.
   }
 
-  console.log(`Downloading TorrServer ${VERSION} for Windows x64...`);
+  console.log(`Downloading TorrServer GST ${VERSION} for Windows x64...`);
   try {
     const response = await fetch(URL, {
       redirect: 'follow',
