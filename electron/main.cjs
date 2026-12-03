@@ -1,13 +1,21 @@
 const { app, BrowserWindow, shell, dialog } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
+const fspRename = (source, destination) => fs.promises.rename(source, destination);
 const net = require('node:net');
+const crypto = require('node:crypto');
+const { createReadStream, createWriteStream } = require('node:fs');
+const { Readable } = require('node:stream');
+const { pipeline } = require('node:stream/promises');
 const { spawn } = require('node:child_process');
 
 const isDev = !app.isPackaged;
 const DEV_URL = 'http://localhost:3000';
 const TORRSERVER_PORT = 8090;
 const TORRSERVER_EXE = 'TorrServer-gst-windows-amd64.exe';
+const TORRSERVER_VERSION = 'MatriX.152';
+const TORRSERVER_URL = `https://github.com/YouROK/TorrServer/releases/download/${TORRSERVER_VERSION}/${TORRSERVER_EXE}`;
+const TORRSERVER_SHA256 = '608998b91c8e726987ea799d8b943c8c0a2092a83ee7674e5a2484b1a9e2ae82';
 
 let torrServerProcess = null;
 
@@ -36,6 +44,43 @@ function updateTorrServerStatus(win, text, pending = false) {
   }
 }
 
+async function getFileSha256(filePath) {
+  const hash = crypto.createHash('sha256');
+  for await (const chunk of createReadStream(filePath)) hash.update(chunk);
+  return hash.digest('hex');
+}
+
+async function downloadTorrServer(destination, win) {
+  const temporaryPath = destination + '.download';
+  updateTorrServerStatus(win, 'Загрузка TorrServer', true);
+
+  try {
+    const response = await fetch(TORRSERVER_URL, {
+      redirect: 'follow',
+      signal: AbortSignal.timeout(10 * 60 * 1000)
+    });
+
+    if (!response.ok || !response.body) {
+      throw new Error(`Download failed: HTTP ${response.status}`);
+    }
+
+    await pipeline(
+      Readable.fromWeb(response.body),
+      createWriteStream(temporaryPath)
+    );
+
+    const actualHash = await getFileSha256(temporaryPath);
+    if (actualHash !== TORRSERVER_SHA256) {
+      throw new Error('TorrServer SHA-256 verification failed');
+    }
+
+    await fspRename(temporaryPath, destination);
+  } catch (error) {
+    fs.rmSync(temporaryPath, { force: true });
+    throw error;
+  }
+}
+
 async function startTorrServer(win) {
   updateTorrServerStatus(win, 'Подготовка TorrServer...', true);
   if (process.platform !== 'win32') {
@@ -56,25 +101,15 @@ async function startTorrServer(win) {
   let executable = [manualExecutable, bundledExecutable]
     .find((candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile());
 
-  if (!executable && !app.isPackaged) {
-    // In development the GST binary is downloaded in parallel with the Lampa build.
-    // Keep waiting in the background without delaying the Electron window.
-    updateTorrServerStatus(win, 'Загрузка TorrServer GST...', true);
-    for (let attempt = 0; attempt < 600 && !executable; attempt++) {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      executable = [manualExecutable, bundledExecutable]
-        .find((candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile());
-    }
-  }
-
   if (!executable) {
-    console.error('TorrServer executable not found. Manual install location:', manualExecutable);
-    updateTorrServerStatus(
-      win,
-      'TorrServer не найден. Поместите ' + TORRSERVER_EXE + ' в папку: ' + dataDirectory,
-      false
-    );
-    return;
+    try {
+      await downloadTorrServer(manualExecutable, win);
+      executable = manualExecutable;
+    } catch (error) {
+      console.error('Failed to download TorrServer:', error);
+      updateTorrServerStatus(win, 'Не удалось загрузить TorrServer', false);
+      return;
+    }
   }
 
   // The binary is ready (or was already present), so the download step is skipped.
