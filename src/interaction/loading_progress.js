@@ -14,7 +14,6 @@ function init(){
     html = $(`<div style="position: fixed; left: 0; top: 50%; right: 0; z-index: 101; text-align: center; padding-top: 6em; padding-top: 13vh;">
         <div style="font-size: 1.5em; line-height: 1.6" class="lp-step"></div>
         <div style="font-size: 0.9em; opacity: 0.5" class="lp-status"></div>
-        <div style="font-size: 0.9em; opacity: 0.75; margin-top: 0.45em" class="lp-service-status"></div>
     </div>`)
 
     $('body').append(html)
@@ -80,7 +79,7 @@ function serviceStatus(status){
     const message = status.text || ''
     service_pending = !!status.pending
 
-    // Keep the TorrServer state visible after the main Lampa splash disappears.
+    // Keep the TorrServer state visible in the main app, independently of the splash.
     if(service_indicator){
         clearTimeout(service_timer)
         service_indicator.text(message)
@@ -101,10 +100,6 @@ function serviceStatus(status){
         else{
             service_indicator.hide()
         }
-    }
-
-    if(!destroyed && html){
-        html.find('.lp-service-status').text(message)
     }
 }
 
