@@ -37,7 +37,7 @@ FunctionEnd
 !macro customUnInstall
   ${If} $DeleteUserData == "1"
     SetShellVarContext current
-    RMDir /r "$APPDATA\Lampa"
+    RMDir /r "$APPDATA\Lampa-Windows"
   ${EndIf}
 !macroend
 
