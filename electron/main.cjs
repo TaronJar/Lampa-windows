@@ -13,6 +13,33 @@ app.setPath('userData', userDataDirectory);
 ipcMain.on('lampa:get-app-version', (event) => {
   event.returnValue = app.getVersion();
 });
+
+ipcMain.handle('lampa:launch-external-app', async (_event, executablePath, args = []) => {
+  if (process.platform !== 'win32' || typeof executablePath !== 'string' || !path.isAbsolute(executablePath)) {
+    throw new Error('Некорректный путь к внешнему плееру');
+  }
+
+  if (!Array.isArray(args) || !args.every((argument) => typeof argument === 'string')) {
+    throw new Error('Некорректные аргументы внешнего плеера');
+  }
+
+  const stats = await fs.promises.stat(executablePath);
+  if (!stats.isFile()) throw new Error('Файл внешнего плеера не найден');
+
+  return new Promise((resolve, reject) => {
+    const child = spawn(executablePath, args, {
+      windowsHide: true,
+      detached: true,
+      stdio: 'ignore'
+    });
+
+    child.once('error', reject);
+    child.once('spawn', () => {
+      child.unref();
+      resolve({ launched: true });
+    });
+  });
+});
 const fs = require('node:fs');
 const fspRename = (source, destination) => fs.promises.rename(source, destination);
 const net = require('node:net');
