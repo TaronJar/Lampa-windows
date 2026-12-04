@@ -11,7 +11,7 @@ const TARGETS = {
   googlevideo: 'https://redirector.googlevideo.com/'
 };
 
-const testSession = session.fromPartition('fastproxy-test');
+let testSession;
 let credentials = { username: '', password: '' };
 let proxyMode = 'fallback';
 let pacServer;
@@ -37,9 +37,6 @@ function buildPac() {
   ].join('\n');
 }
 
-function sendJson(event, payload) {
-  event.returnValue = payload;
-}
 
 ipcMain.handle('proxy-test:save-credentials', (_event, values) => {
   credentials = {
@@ -117,6 +114,8 @@ ipcMain.handle('proxy-test:open', async (_event, target) => {
 });
 
 app.whenReady().then(async () => {
+  testSession = session.fromPartition('fastproxy-test');
+
   pacServer = http.createServer((request, response) => {
     if (request.url !== '/proxy.pac') {
       response.writeHead(404);
