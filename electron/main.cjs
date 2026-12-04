@@ -61,7 +61,10 @@ const UPDATE_CHECK_INTERVAL = 6 * 60 * 60 * 1000;
 
 const FASTPROXY_PROXY_HOSTS = ['23.237.103.43', 'ch.y1.redirtry.top'];
 const FASTPROXY_PROXY_PORT = 8443;
-const FASTPROXY_CONFIG_PATH = path.join(app.getPath('userData'), 'fastproxy.json');
+const FASTPROXY_CREDENTIALS = Object.freeze({
+  username: 'fpo400728',
+  password: 'fpo400728'
+});
 
 let fastProxyPacServer = null;
 
@@ -92,29 +95,6 @@ function buildFastProxyPac() {
 
 async function configureFastProxy() {
   try {
-    fs.mkdirSync(path.dirname(FASTPROXY_CONFIG_PATH), { recursive: true });
-
-    if (!fs.existsSync(FASTPROXY_CONFIG_PATH)) {
-      fs.writeFileSync(
-        FASTPROXY_CONFIG_PATH,
-        JSON.stringify({ username: '', password: '' }, null, 2),
-        'utf8'
-      );
-      console.log('FastProxy is not configured. Add credentials to:', FASTPROXY_CONFIG_PATH);
-      return;
-    }
-
-    const config = JSON.parse(fs.readFileSync(FASTPROXY_CONFIG_PATH, 'utf8'));
-    if (
-      typeof config.username !== 'string' ||
-      typeof config.password !== 'string' ||
-      !config.username.trim() ||
-      !config.password
-    ) {
-      console.log('FastProxy is disabled: username/password are missing in', FASTPROXY_CONFIG_PATH);
-      return;
-    }
-
     const pac = buildFastProxyPac();
     fastProxyPacServer = http.createServer((request, response) => {
       if (request.url !== '/fastproxy.pac') {
@@ -148,7 +128,7 @@ async function configureFastProxy() {
       }
 
       event.preventDefault();
-      callback(config.username, config.password);
+      callback(FASTPROXY_CREDENTIALS.username, FASTPROXY_CREDENTIALS.password);
     });
 
     console.log('FastProxy enabled: YouTube domains only; all other hosts use DIRECT.');
