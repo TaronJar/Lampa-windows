@@ -152,6 +152,7 @@ let updateCheckRunning = false;
 let updateWindow = null;
 let youtubeAuthWindow = null;
 let aboutWindow = null;
+let whatsNewWindow = null;
 
 let updateProgressState = null;
 
@@ -682,6 +683,135 @@ function getLampaVersion() {
   }
 }
 
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
+
+function createWhatsNewWindow(parentWindow, previousVersion) {
+  if (whatsNewWindow && !whatsNewWindow.isDestroyed()) {
+    whatsNewWindow.focus();
+    return whatsNewWindow;
+  }
+
+  const version = app.getVersion();
+  let releaseNotes = [];
+
+  try {
+    const changelogPath = path.join(__dirname, '..', 'CHANGELOG.md');
+    const lines = fs.readFileSync(changelogPath, 'utf8').split(/\r?\n/);
+    const headingIndex = lines.findIndex((line) => line.startsWith('## [' + version + ']'));
+
+    if (headingIndex !== -1) {
+      for (const line of lines.slice(headingIndex + 1)) {
+        if (line.startsWith('## ')) break;
+        const item = line.match(/^\s*-\s+(.+)$/);
+        if (item) releaseNotes.push(item[1]);
+      }
+    }
+  } catch (error) {
+    console.warn('Unable to read CHANGELOG.md:', error);
+  }
+
+  const notesHtml = releaseNotes.length
+    ? '<ul>' + releaseNotes.map((note) => '<li>' + escapeHtml(note) + '</li>').join('') + '</ul>'
+    : '<p class="empty">Список изменений для этой версии пока не добавлен.</p>';
+
+  const win = new BrowserWindow({
+    width: 560,
+    height: 480,
+    minWidth: 500,
+    minHeight: 420,
+    resizable: true,
+    show: false,
+    modal: Boolean(parentWindow),
+    parent: parentWindow || undefined,
+    center: true,
+    title: 'Что нового в Lampa Windows',
+    backgroundColor: '#1d1f20',
+    autoHideMenuBar: true,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+
+  whatsNewWindow = win;
+
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\//i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+
+  win.once('ready-to-show', () => {
+    if (!win.isDestroyed()) win.show();
+  });
+
+  win.on('closed', () => {
+    if (whatsNewWindow === win) whatsNewWindow = null;
+  });
+
+  const html = '<!doctype html>' +
+    '<html lang="ru"><head><meta charset="UTF-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\';">' +
+    '<title>Что нового</title><style>' +
+    '*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0}' +
+    'body{color:#fff;background:#1d1f20;font:14px/1.6 "Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}' +
+    'main{min-height:100%;padding:30px 34px 28px;display:flex;flex-direction:column}' +
+    '.eyebrow{color:rgba(255,255,255,.5);font-size:12px}h1{margin:5px 0 2px;font-size:25px;font-weight:500}' +
+    '.subtitle{margin:0 0 24px;color:rgba(255,255,255,.58)}h2{margin:0 0 12px;font-size:15px;font-weight:600}' +
+    'ul{margin:0;padding-left:21px;color:rgba(255,255,255,.82)}li{padding:0 0 10px 3px}' +
+    '.empty{color:rgba(255,255,255,.62)}.footer{margin-top:auto;padding-top:24px;color:rgba(255,255,255,.4);font-size:12px}' +
+    'a{color:#b8d8ff;text-decoration:none}a:hover{text-decoration:underline}</style></head><body><main>' +
+    '<div class="eyebrow">Lampa Windows · обновление с версии ' + escapeHtml(previousVersion) + '</div>' +
+    '<h1>Что нового</h1><p class="subtitle">Установлена версия ' + escapeHtml(version) + '</p>' +
+    '<section><h2>Изменения в этой версии</h2>' + notesHtml + '</section>' +
+    '<div class="footer">Полная история изменений доступна в <a href="https://github.com/TaronJar/lampa-windows/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">CHANGELOG.md</a>.</div>' +
+    '</main></body></html>';
+
+  win.loadURL('data:text/html;charset=UTF-8,' + encodeURIComponent(html)).catch((error) => {
+    console.error('Unable to load What’s New window:', error);
+  });
+
+  return win;
+}
+
+function showWhatsNewIfUpdated(parentWindow) {
+  const markerPath = path.join(app.getPath('userData'), 'last-version.json');
+  const currentVersion = app.getVersion();
+
+  try {
+    fs.mkdirSync(path.dirname(markerPath), { recursive: true });
+
+    if (!fs.existsSync(markerPath)) {
+      fs.writeFileSync(markerPath, JSON.stringify({ version: currentVersion }, null, 2), 'utf8');
+      return;
+    }
+
+    let previousVersion = null;
+    try {
+      previousVersion = JSON.parse(fs.readFileSync(markerPath, 'utf8')).version;
+    } catch (error) {
+      console.warn('Unable to read previous application version:', error);
+    }
+
+    if (typeof previousVersion === 'string' && previousVersion !== currentVersion) {
+      createWhatsNewWindow(parentWindow, previousVersion);
+    }
+
+    fs.writeFileSync(markerPath, JSON.stringify({ version: currentVersion }, null, 2), 'utf8');
+  } catch (error) {
+    console.error('Unable to check application version history:', error);
+  }
+}
+
 function createAboutWindow(parentWindow) {
   if (aboutWindow && !aboutWindow.isDestroyed()) {
     aboutWindow.focus();
@@ -914,6 +1044,7 @@ app.whenReady().then(async () => {
   configureApplicationMenu();
   await configureFastProxy();
   const win = createWindow();
+  showWhatsNewIfUpdated(win);
   void startTorrServer(win);
   configureAutoUpdates();
 
