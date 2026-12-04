@@ -31,6 +31,7 @@ function YouTube(call_video){
     let frame = null
     let frameWindow = null
     let frameReady = false
+    let lastTimeMessageLog = 0
 
     const bridgeId = 'yt_' + Math.random().toString(36).slice(2)
 
@@ -62,14 +63,21 @@ function YouTube(call_video){
     function postToFrame(type, data = {}){
         try{
             if(frameWindow){
+                console.log('[YouTube Bridge] -> iframe', { type, data, bridgeId })
+
                 frameWindow.postMessage({
                     bridgeId,
                     type,
                     data
                 }, '*')
             }
+            else{
+                console.warn('[YouTube Bridge] command not sent: iframe window is unavailable', { type, bridgeId })
+            }
         }
-        catch(e){}
+        catch(e){
+            console.error('[YouTube Bridge] postMessage failed', { type, error: e.message, bridgeId })
+        }
     }
 
     function videoSize(){
@@ -105,9 +113,31 @@ function YouTube(call_video){
     }
 
     function onMessage(event){
-        if(!event.data || event.data.bridgeId !== bridgeId) return
+        if(!event.data) return
+
+        if(event.data.bridgeId !== bridgeId){
+            console.warn('[YouTube Bridge] <- ignored message: bridgeId mismatch', {
+                receivedBridgeId: event.data.bridgeId,
+                expectedBridgeId: bridgeId,
+                origin: event.origin,
+                type: event.data.type
+            })
+            return
+        }
 
         const { type, data } = event.data
+
+        if(type === 'time'){
+            const now = Date.now()
+
+            if(now - lastTimeMessageLog >= 1000){
+                lastTimeMessageLog = now
+                console.log('[YouTube Bridge] <- iframe', { type, data, origin: event.origin, bridgeId })
+            }
+        }
+        else{
+            console.log('[YouTube Bridge] <- iframe', { type, data, origin: event.origin, bridgeId })
+        }
 
         if(type === 'bridgeReady'){
             frameReady = true
