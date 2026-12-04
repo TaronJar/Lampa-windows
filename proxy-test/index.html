@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FastProxy · Electron test</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 30px; color: #e9edf3; background: #15191f; font: 14px/1.5 "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { margin: 0 0 6px; font-size: 25px; }
+  h2 { margin: 0 0 14px; font-size: 16px; }
+  .muted { color: #9aa5b4; }
+  section { margin-top: 20px; padding: 18px; border: 1px solid #303946; border-radius: 12px; background: #1c222b; }
+  label { display: block; margin: 12px 0 5px; color: #b9c2ce; }
+  input, select { width: 100%; padding: 10px 12px; color: #fff; background: #11161d; border: 1px solid #3a4655; border-radius: 7px; font: inherit; }
+  button { margin: 8px 6px 0 0; padding: 9px 12px; color: #fff; background: #344256; border: 0; border-radius: 7px; font: inherit; cursor: pointer; }
+  button.primary { background: #3867a8; }
+  .target { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #303946; }
+  .target:last-of-type { border-bottom: 0; }
+  .route { margin-top: 12px; padding: 12px; border-radius: 7px; background: #11161d; color: #b9c2ce; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #status { min-height: 22px; margin-top: 12px; color: #9fc4ff; }
+  .warning { margin-top: 20px; color: #e6c27a; }
+</style>
+</head>
+<body>
+<main>
+  <h1>FastProxy · Electron test</h1>
+  <div class="muted">Изолированная временная сессия. Lampa Windows и её настройки не затрагиваются.</div>
+
+  <section>
+    <h2>1. Учётные данные</h2>
+    <div class="muted">Логин и пароль хранятся только в памяти тестового процесса.</div>
+    <label for="username">Логин</label>
+    <input id="username" autocomplete="off" spellcheck="false">
+    <label for="password">Пароль</label>
+    <input id="password" type="password" autocomplete="new-password">
+    <button class="primary" id="save">Сохранить в памяти</button>
+    <button id="clear">Очистить</button>
+  </section>
+
+  <section>
+    <h2>2. Режим прокси</h2>
+    <select id="mode">
+      <option value="fallback">Основной + резервный</option>
+      <option value="primary">Только 23.237.103.43</option>
+      <option value="backup">Только ch.y1.redirtry.top</option>
+    </select>
+    <div class="muted" style="margin-top:8px">При смене режима PAC перезагружается, соединения тестовой сессии закрываются.</div>
+  </section>
+
+  <section>
+    <h2>3. Маршрутизация и подключение</h2>
+    <div class="target"><span>YouTube</span><span><button data-resolve="youtube">Маршрут</button><button class="primary" data-open="youtube">Открыть</button></span></div>
+    <div class="target"><span>Google</span><span><button data-resolve="google">Маршрут</button><button data-open="google">Открыть</button></span></div>
+    <div class="target"><span>example.com</span><span><button data-resolve="example">Маршрут</button><button data-open="example">Открыть</button></span></div>
+    <div class="target"><span>i.ytimg.com</span><span><button data-resolve="ytimg">Маршрут</button></span></div>
+    <div class="target"><span>googlevideo.com</span><span><button data-resolve="googlevideo">Маршрут</button></span></div>
+    <div id="result" class="route">Результаты проверки появятся здесь.</div>
+    <div id="status"></div>
+  </section>
+
+  <div class="warning">Не отправляй логин и пароль в чат. Вводи их только в это локальное окно.</div>
+</main>
+<script>
+  const status = document.getElementById('status');
+  const result = document.getElementById('result');
+
+  document.getElementById('save').addEventListener('click', async () => {
+    try {
+      const data = await window.fastProxyTest.saveCredentials({
+        username: document.getElementById('username').value,
+        password: document.getElementById('password').value
+      });
+      status.textContent = data.saved ? 'Учётные данные сохранены в памяти.' : 'Заполните оба поля.';
+    } catch (error) { status.textContent = error.message; }
+  });
+
+  document.getElementById('clear').addEventListener('click', async () => {
+    document.getElementById('username').value = '';
+    document.getElementById('password').value = '';
+    await window.fastProxyTest.clearCredentials();
+    status.textContent = 'Учётные данные очищены.';
+  });
+
+  document.getElementById('mode').addEventListener('change', async (event) => {
+    try {
+      await window.fastProxyTest.setMode(event.target.value);
+      status.textContent = 'Режим прокси обновлён.';
+    } catch (error) { status.textContent = error.message; }
+  });
+
+  document.querySelectorAll('[data-resolve]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      try {
+        const data = await window.fastProxyTest.resolve(button.dataset.resolve);
+        result.textContent = data.url + '\n' + data.proxy;
+        status.textContent = 'Маршрут получен из PAC.';
+      } catch (error) { status.textContent = error.message; }
+    });
+  });
+
+  document.querySelectorAll('[data-open]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      try {
+        const data = await window.fastProxyTest.open(button.dataset.open);
+        status.textContent = 'Открыто тестовое окно: ' + data.url;
+      } catch (error) { status.textContent = error.message; }
+    });
+  });
+</script>
+</body>
+</html>
