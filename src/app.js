@@ -554,6 +554,25 @@ function startApp(){
     Head.init()
     LoadingProgress.status('Head init')
 
+    if(window.lampaDesktop && window.lampaDesktop.isDesktop){
+        SettingsApi.addComponent({
+            component: 'youtube',
+            name: 'YouTube',
+            icon: '<svg width="37" height="37" viewBox="0 0 37 37" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="7" width="33" height="23" rx="7" fill="none" stroke="white" stroke-width="3"/><path d="M16 13v11l9-5.5z" fill="white"/></svg>',
+            after: 'player'
+        })
+
+        SettingsApi.addParam({
+            component: 'youtube',
+            param: { name: 'youtube_sign_in', type: 'button' },
+            field: {
+                name: 'Войти в YouTube',
+                description: 'Откроется отдельное окно YouTube. Авторизация сохранится в профиле приложения.'
+            },
+            onChange: ()=>window.lampaDesktop.openYouTubeAuth()
+        })
+    }
+
     Settings.init()
     LoadingProgress.status('Settings init')
 
