@@ -329,7 +329,7 @@ function YouTube(call_video){
             }
 
             const waitFrame = () => {
-                if(!frameReady){
+                if(!frameReady || !frameWindow){
                     timer_wait = setTimeout(waitFrame, 50)
                     return
                 }
