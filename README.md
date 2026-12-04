@@ -33,6 +33,7 @@ Lampa Windows использует отдельные пути установк�
 - [Оригинальный проект Lampa](https://github.com/yumata/lampa-source)
 - [Исходный код Lampa Windows](https://github.com/TaronJar/lampa-windows)
 - [Релизы и установщики](https://github.com/TaronJar/lampa-windows/releases)
+- [История изменений](CHANGELOG.md)
 - [TorrServer](https://github.com/YouROK/TorrServer)
 
 ## Лицензия
