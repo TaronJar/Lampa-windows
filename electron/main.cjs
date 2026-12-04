@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, dialog, ipcMain, session } = require('electron');
+const { app, BrowserWindow, Menu, shell, dialog, ipcMain, session } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 
@@ -151,6 +151,7 @@ let updateCheckTimer = null;
 let updateCheckRunning = false;
 let updateWindow = null;
 let youtubeAuthWindow = null;
+let aboutWindow = null;
 
 let updateProgressState = null;
 
@@ -670,6 +671,136 @@ function createYouTubeAuthWindow(parentWindow) {
   return youtubeAuthWindow;
 }
 
+function getLampaVersion() {
+  try {
+    const assemblyPath = path.join(__dirname, '..', 'build', 'github', 'lampa', 'assembly.json');
+    const assembly = JSON.parse(fs.readFileSync(assemblyPath, 'utf8'));
+    return typeof assembly.app_version === 'string' ? assembly.app_version : 'Неизвестно';
+  } catch (error) {
+    console.warn('Unable to read Lampa version:', error);
+    return 'Неизвестно';
+  }
+}
+
+function createAboutWindow(parentWindow) {
+  if (aboutWindow && !aboutWindow.isDestroyed()) {
+    aboutWindow.focus();
+    return aboutWindow;
+  }
+
+  const appVersion = app.getVersion();
+  const electronVersion = process.versions.electron;
+  const lampaVersion = getLampaVersion();
+
+  aboutWindow = new BrowserWindow({
+    width: 480,
+    height: 390,
+    minWidth: 480,
+    minHeight: 390,
+    maxWidth: 480,
+    maxHeight: 390,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    show: false,
+    modal: Boolean(parentWindow),
+    parent: parentWindow || undefined,
+    center: true,
+    title: 'О Lampa Windows',
+    backgroundColor: '#1d1f20',
+    autoHideMenuBar: true,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+
+  aboutWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\//i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+
+  aboutWindow.once('ready-to-show', () => {
+    if (aboutWindow && !aboutWindow.isDestroyed()) aboutWindow.show();
+  });
+
+  aboutWindow.on('closed', () => {
+    aboutWindow = null;
+  });
+
+  const html = `<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';">
+<title>О Lampa Windows</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; }
+  body { color: #fff; background: #1d1f20; font: 14px/1.5 "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  main { padding: 30px 32px; }
+  h1 { margin: 0; font-size: 23px; font-weight: 500; }
+  .subtitle { margin: 5px 0 24px; color: rgba(255,255,255,.58); }
+  .versions { padding: 15px 17px; border-radius: 12px; background: rgba(255,255,255,.06); }
+  .version { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; }
+  .version + .version { border-top: 1px solid rgba(255,255,255,.08); }
+  .name { color: rgba(255,255,255,.62); }
+  .value { font-variant-numeric: tabular-nums; }
+  .links { display: flex; gap: 18px; margin-top: 22px; }
+  a { color: #b8d8ff; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .footer { margin-top: 24px; color: rgba(255,255,255,.38); font-size: 11px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Lampa Windows</h1>
+  <p class="subtitle">Настольное приложение для Windows</p>
+  <section class="versions">
+    <div class="version"><span class="name">Версия приложения</span><span class="value">${appVersion}</span></div>
+    <div class="version"><span class="name">Версия Lampa</span><span class="value">${lampaVersion}</span></div>
+    <div class="version"><span class="name">Версия Electron</span><span class="value">${electronVersion}</span></div>
+  </section>
+  <nav class="links">
+    <a href="https://github.com/TaronJar/lampa-windows" target="_blank" rel="noreferrer">GitHub</a>
+    <a href="https://github.com/TaronJar/lampa-windows/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">История изменений</a>
+  </nav>
+  <div class="footer">Lampa Windows · Windows x64</div>
+</main>
+</body>
+</html>`;
+
+  aboutWindow.loadURL('data:text/html;charset=UTF-8,' + encodeURIComponent(html)).catch((error) => {
+    console.error('Unable to load about window:', error);
+  });
+
+  return aboutWindow;
+}
+
+function configureApplicationMenu() {
+  const menu = Menu.buildFromTemplate([
+    {
+      label: 'Справка',
+      submenu: [
+        {
+          label: 'О Lampa Windows',
+          click: () => {
+            const parent = BrowserWindow.getAllWindows().find((window) =>
+              !window.isDestroyed() && window !== aboutWindow
+            );
+            createAboutWindow(parent);
+          }
+        }
+      ]
+    }
+  ]);
+
+  Menu.setApplicationMenu(menu);
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1440,
@@ -780,6 +911,7 @@ function createWindow() {
 
 app.whenReady().then(async () => {
   app.setAppUserModelId('com.taron.lampa');
+  configureApplicationMenu();
   await configureFastProxy();
   const win = createWindow();
   void startTorrServer(win);
