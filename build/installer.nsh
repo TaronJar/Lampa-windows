@@ -3,9 +3,13 @@
 !macro preInit
   ReadRegStr $1 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
   ${If} $1 == ""
-    ExpandEnvStrings $0 "%LOCALAPPDATA%"
-    WriteRegStr HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation "$0\Programs\Lampa-Windows"
+    StrCpy $1 "$LOCALAPPDATA\Programs\Lampa-Windows"
+  ${Else}
+    ; Expand environment variables in a previously saved install path.
+    ; This repairs stale entries that still contain %LOCALAPPDATA%.
+    ExpandEnvStrings $1 "$1"
   ${EndIf}
+  WriteRegStr HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation "$1"
 !macroend
 
 !ifdef BUILD_UNINSTALLER
