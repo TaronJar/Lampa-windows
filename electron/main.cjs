@@ -378,6 +378,14 @@ function configureAutoUpdates() {
     setUpdateProgress('hide');
 
     try {
+      const markerPath = path.join(app.getPath('userData'), 'last-version.json');
+      fs.mkdirSync(path.dirname(markerPath), { recursive: true });
+      fs.writeFileSync(markerPath, JSON.stringify({ version: app.getVersion() }, null, 2), 'utf8');
+    } catch (error) {
+      console.error('Unable to save the current version before updating:', error);
+    }
+
+    try {
       const choice = await showUpdateReadyWindow(info.version);
 
       if (choice === 'install') {
