@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, shell, dialog, ipcMain, session } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 
@@ -41,6 +41,7 @@ ipcMain.handle('lampa:launch-external-app', async (_event, executablePath, args 
   });
 });
 const fs = require('node:fs');
+const http = require('node:http');
 const fspRename = (source, destination) => fs.promises.rename(source, destination);
 const net = require('node:net');
 const crypto = require('node:crypto');
@@ -57,6 +58,108 @@ const TORRSERVER_VERSION = 'MatriX.152';
 const TORRSERVER_URL = `https://github.com/YouROK/TorrServer/releases/download/${TORRSERVER_VERSION}/${TORRSERVER_EXE}`;
 const TORRSERVER_SHA256 = '608998b91c8e726987ea799d8b943c8c0a2092a83ee7674e5a2484b1a9e2ae82';
 const UPDATE_CHECK_INTERVAL = 6 * 60 * 60 * 1000;
+
+const FASTPROXY_PROXY_HOSTS = ['23.237.103.43', 'ch.y1.redirtry.top'];
+const FASTPROXY_PROXY_PORT = 8443;
+const FASTPROXY_CONFIG_PATH = path.join(app.getPath('userData'), 'fastproxy.json');
+
+let fastProxyPacServer = null;
+
+function buildFastProxyPac() {
+  return `function FindProxyForURL(url, host) {
+  host = host.toLowerCase();
+
+  var youtubeDomains = [
+    'youtube.com',
+    'googlevideo.com',
+    'ytimg.com',
+    'ggpht.com',
+    'youtu.be',
+    'yt3.googleusercontent.com',
+    'suggestqueries-clients6.youtube.com'
+  ];
+
+  for (var i = 0; i < youtubeDomains.length; i++) {
+    var domain = youtubeDomains[i];
+    if (host === domain || dnsDomainIs(host, '.' + domain)) {
+      return 'HTTPS 23.237.103.43:8443; HTTPS ch.y1.redirtry.top:8443; DIRECT';
+    }
+  }
+
+  return 'DIRECT';
+}`;
+}
+
+async function configureFastProxy() {
+  try {
+    fs.mkdirSync(path.dirname(FASTPROXY_CONFIG_PATH), { recursive: true });
+
+    if (!fs.existsSync(FASTPROXY_CONFIG_PATH)) {
+      fs.writeFileSync(
+        FASTPROXY_CONFIG_PATH,
+        JSON.stringify({ username: '', password: '' }, null, 2),
+        'utf8'
+      );
+      console.log('FastProxy is not configured. Add credentials to:', FASTPROXY_CONFIG_PATH);
+      return;
+    }
+
+    const config = JSON.parse(fs.readFileSync(FASTPROXY_CONFIG_PATH, 'utf8'));
+    if (
+      typeof config.username !== 'string' ||
+      typeof config.password !== 'string' ||
+      !config.username.trim() ||
+      !config.password
+    ) {
+      console.log('FastProxy is disabled: username/password are missing in', FASTPROXY_CONFIG_PATH);
+      return;
+    }
+
+    const pac = buildFastProxyPac();
+    fastProxyPacServer = http.createServer((request, response) => {
+      if (request.url !== '/fastproxy.pac') {
+        response.writeHead(404);
+        response.end('Not found');
+        return;
+      }
+
+      response.writeHead(200, {
+        'Content-Type': 'application/x-ns-proxy-autoconfig; charset=utf-8',
+        'Cache-Control': 'no-store'
+      });
+      response.end(pac);
+    });
+
+    await new Promise((resolve, reject) => {
+      fastProxyPacServer.once('error', reject);
+      fastProxyPacServer.listen(0, '127.0.0.1', resolve);
+    });
+
+    const pacUrl = `http://127.0.0.1:${fastProxyPacServer.address().port}/fastproxy.pac`;
+    await session.defaultSession.setProxy({ pacScript: pacUrl });
+
+    app.on('login', (event, webContents, details, authInfo, callback) => {
+      if (
+        !authInfo?.isProxy ||
+        authInfo.port !== FASTPROXY_PROXY_PORT ||
+        !FASTPROXY_PROXY_HOSTS.includes(String(authInfo.host).toLowerCase())
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      callback(config.username, config.password);
+    });
+
+    console.log('FastProxy enabled: YouTube domains only; all other hosts use DIRECT.');
+  } catch (error) {
+    if (fastProxyPacServer) {
+      fastProxyPacServer.close();
+      fastProxyPacServer = null;
+    }
+    console.error('FastProxy setup failed; continuing without FastProxy:', error);
+  }
+}
 
 let torrServerProcess = null;
 let updateCheckTimer = null;
@@ -628,6 +731,7 @@ function createWindow() {
 
 app.whenReady().then(async () => {
   app.setAppUserModelId('com.taron.lampa');
+  await configureFastProxy();
   const win = createWindow();
   void startTorrServer(win);
   configureAutoUpdates();
@@ -638,6 +742,7 @@ app.whenReady().then(async () => {
 });
 
 app.on('before-quit', () => {
+  if (fastProxyPacServer) fastProxyPacServer.close();
   if (updateCheckTimer) clearInterval(updateCheckTimer);
   stopTorrServer();
 });
