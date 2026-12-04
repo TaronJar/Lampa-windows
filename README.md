@@ -26,7 +26,7 @@ FastProxy можно включить отдельно для доменов You
 
 При первом запуске создаётся файл настроек:
 
-`%APPDATA%\\Lampa-Windows\\fastproxy.json`
+`%APPDATA%\Lampa-Windows\fastproxy.json`
 
 Откройте его и укажите учётные данные FastProxy:
 
