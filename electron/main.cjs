@@ -145,6 +145,7 @@ let torrServerProcess = null;
 let updateCheckTimer = null;
 let updateCheckRunning = false;
 let updateWindow = null;
+let youtubeAuthWindow = null;
 
 let updateProgressState = null;
 
@@ -615,6 +616,55 @@ function stopTorrServer() {
   }
 }
 
+function createYouTubeAuthWindow(parentWindow) {
+  if (youtubeAuthWindow && !youtubeAuthWindow.isDestroyed()) {
+    youtubeAuthWindow.focus();
+    return youtubeAuthWindow;
+  }
+
+  youtubeAuthWindow = new BrowserWindow({
+    width: 1100,
+    height: 800,
+    minWidth: 800,
+    minHeight: 600,
+    show: false,
+    autoHideMenuBar: true,
+    title: 'YouTube — вход в аккаунт',
+    backgroundColor: '#111111',
+    parent: parentWindow,
+    webPreferences: {
+      session: session.defaultSession,
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true
+    }
+  });
+
+  youtubeAuthWindow.once('ready-to-show', () => {
+    if (youtubeAuthWindow && !youtubeAuthWindow.isDestroyed()) {
+      youtubeAuthWindow.show();
+      youtubeAuthWindow.focus();
+    }
+  });
+
+  // Keep Google/YouTube sign-in popups inside this same Electron session.
+  youtubeAuthWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\//i.test(url)) return { action: 'allow' };
+    return { action: 'deny' };
+  });
+
+  youtubeAuthWindow.on('closed', () => {
+    youtubeAuthWindow = null;
+  });
+
+  youtubeAuthWindow.loadURL('https://www.youtube.com/').catch((error) => {
+    console.error('Unable to open YouTube sign-in window:', error);
+  });
+
+  return youtubeAuthWindow;
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1440,
@@ -641,6 +691,20 @@ function createWindow() {
   });
 
   let isClosing = false;
+
+  win.webContents.on('before-input-event', (event, input) => {
+    if (
+      input.type === 'keyDown' &&
+      input.control &&
+      input.shift &&
+      !input.alt &&
+      !input.meta &&
+      input.key.toLowerCase() === 'y'
+    ) {
+      event.preventDefault();
+      createYouTubeAuthWindow(win);
+    }
+  });
 
   win.once('ready-to-show', () => {
     if (!isClosing && !win.isDestroyed()) win.show();
