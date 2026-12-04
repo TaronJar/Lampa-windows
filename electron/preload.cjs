@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('lampaDesktop', Object.freeze({
   platform: 'windows',
   version: appVersion,
   isDesktop: true,
+  openYouTubeAuth: () => ipcRenderer.send('lampa:open-youtube-auth'),
   getTorrServerStatus: () => torrServerStatus,
   launchExternalApp: (executablePath, args = []) => ipcRenderer.invoke('lampa:launch-external-app', executablePath, args),
   onTorrServerStatus: (callback) => {
