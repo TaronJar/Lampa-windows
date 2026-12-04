@@ -1,6 +1,6 @@
 {
   "name": "lampa",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Lampa desktop application for Windows",
   "main": "electron/main.cjs",
   "repository": {
@@ -74,7 +74,8 @@
       "electron/**/*",
       "build/github/lampa/**/*",
       "node_modules/**/*",
-      "package.json"
+      "package.json",
+      "CHANGELOG.md"
     ],
     "extraResources": [
       {
