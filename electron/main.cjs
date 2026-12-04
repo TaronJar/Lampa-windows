@@ -14,6 +14,11 @@ ipcMain.on('lampa:get-app-version', (event) => {
   event.returnValue = app.getVersion();
 });
 
+ipcMain.on('lampa:open-youtube-auth', (event) => {
+  const parentWindow = BrowserWindow.fromWebContents(event.sender);
+  createYouTubeAuthWindow(parentWindow);
+});
+
 ipcMain.handle('lampa:launch-external-app', async (_event, executablePath, args = []) => {
   if (process.platform !== 'win32' || typeof executablePath !== 'string' || !path.isAbsolute(executablePath)) {
     throw new Error('Некорректный путь к внешнему плееру');
